@@ -20,3 +20,17 @@
 - `src/screens/` — page-level components
 - `src/screens/components/` — reusable UI components
 - `src/hooks/` — React hooks
+
+## Agent skills
+
+### Issue tracker
+
+Specs and tickets live as local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), recorded as a `Status:` line in each ticket file. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` at the repo root and decisions in `docs/adr/`. See `docs/agents/domain.md`.
