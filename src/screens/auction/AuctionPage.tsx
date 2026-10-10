@@ -1,5 +1,6 @@
 import type { OpenAuction, OpenView } from '../../connection/connection'
 import { Screen } from '../components/ui'
+import { ActionHistory } from './ActionHistory'
 import { BiddingStatus } from './BiddingStatus'
 import { CurrentLot } from './CurrentLot'
 import { DeviceIdentity } from './DeviceIdentity'
@@ -25,6 +26,7 @@ export function AuctionPage(props: { view: OpenView; auction: OpenAuction }) {
       <BiddingStatus players={details.players} bidding={bidding} me={me} />
       <TurnControls auction={props.auction} players={details.players} bidding={bidding} me={me} />
       <UndoControl auction={props.auction} details={details} me={me} />
+      <ActionHistory auction={details} />
       <DeviceIdentity auction={props.auction} players={details.players} me={me} />
     </Screen>
   )
