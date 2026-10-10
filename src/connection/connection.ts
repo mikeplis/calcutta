@@ -60,7 +60,13 @@ export interface OpenAuction {
   subscribe(listener: () => void): () => void
   /** Joins the lobby under `name` and makes this device that player. */
   join(name: string): Promise<Submitted>
-  /** Adds an action if the rules allow it against the auction as it is at that moment. */
+  /** Makes this device an existing player. It changes this device's memory and nothing else. */
+  choosePlayer(playerId: string): void
+  /**
+   * Adds an action if the rules allow it against the auction as it is at that
+   * moment. Adding a player, removing one and Start are refused on a device
+   * that is not the admin.
+   */
   submit(action: SubmittedAction): Promise<Submitted>
 }
 
@@ -81,7 +87,10 @@ interface Remembered {
   adminKey: string | null
 }
 
-const UNREACHABLE = 'Could not reach the auction. Check your connection and try again.'
+/** The actions only an admin device may submit. */
+const ADMIN_ONLY: ReadonlySet<Action['type']> = new Set(['added', 'removed', 'started'])
+
+const UNREACHABLE ='Could not reach the auction. Check your connection and try again.'
 
 export function connectDevice(device: { firestore: Firestore; memory: DeviceMemory }): Connection {
   const { firestore, memory } = device
@@ -203,6 +212,12 @@ export function connectDevice(device: { firestore: Firestore; memory: DeviceMemo
     }
 
     async function submit(action: SubmittedAction): Promise<Submitted> {
+      // The admin key is not checked against the stored one: the auction is
+      // open to anyone with the link (ADR 0002). This keeps a device that
+      // never opened the admin link from running the lobby by accident.
+      if (ADMIN_ONLY.has(action.type) && remembered(auctionId).adminKey === null) {
+        return { ok: false, reason: 'Only the admin can do that.' }
+      }
       const added = await add(action)
       return added.ok ? { ok: true } : added
     }
@@ -217,7 +232,12 @@ export function connectDevice(device: { firestore: Firestore; memory: DeviceMemo
       return { ok: true }
     }
 
-    const auction: OpenAuction = { auctionId, current: () => view, subscribe, join, submit }
+    function choosePlayer(playerId: string): void {
+      remember(auctionId, { playerId })
+      showAuction()
+    }
+
+    const auction: OpenAuction = { auctionId, current: () => view, subscribe, join, choosePlayer, submit }
     open.set(auctionId, auction)
     return auction
   }
