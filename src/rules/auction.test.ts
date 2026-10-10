@@ -25,6 +25,7 @@ describe('creating an auction', () => {
       bidding: null,
       sold: [],
       history: [],
+      lastUndone: null,
     })
   })
 

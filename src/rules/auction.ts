@@ -24,6 +24,8 @@ export type Action =
   | { type: 'bid'; playerId: string; amount: number; byAdmin: boolean }
   /** `playerId` passed on their turn. `byAdmin` is true when the admin entered it for them. */
   | { type: 'passed'; playerId: string; byAdmin: boolean }
+  /** The admin undid the most recent bid or pass that had not already been undone. */
+  | { type: 'undone' }
 
 /** A lot that has been sold. */
 export interface SoldLot {
@@ -84,6 +86,14 @@ export type HistoryEntry =
   | { type: 'passed'; lotId: string; playerId: string; byAdmin: boolean }
   | { type: 'sold'; lotId: string; playerId: string; price: number }
 
+/** A bid or pass the admin undid. */
+export interface Undone {
+  /** The bid or pass that was taken back, as it stood in the history. */
+  action: Extract<HistoryEntry, { type: 'bid' | 'passed' }>
+  /** The sale that was reversed with it, if it had sold its lot. */
+  sale: SoldLot | null
+}
+
 /** The auction as it stands. Enough to draw every screen. */
 export interface Auction {
   name: string
@@ -96,8 +106,16 @@ export interface Auction {
   bidding: Bidding | null
   /** The lots sold so far, in the order they sold. */
   sold: SoldLot[]
-  /** Every bid, pass and sale since Start, the oldest first. */
+  /**
+   * Every bid, pass and sale since Start, the oldest first. One the admin
+   * undid is not in it, and neither is the undo.
+   */
   history: HistoryEntry[]
+  /**
+   * What the admin's undo took back, while that undo is the most recent thing
+   * to have happened. Null once a player bids or passes again.
+   */
+  lastUndone: Undone | null
 }
 
 export type Verdict = { legal: true } | { legal: false; reason: string }
@@ -125,6 +143,11 @@ interface Replay {
   lots: readonly string[]
   /** The players who have passed on the current lot since its first bid. */
   passed: readonly string[]
+  /**
+   * How things stood before the most recent bid or pass that has not been
+   * undone. Null when there is none, which is always so until Start.
+   */
+  before: Replay | null
 }
 
 type Outcome = Replay | { refused: string }
@@ -134,7 +157,7 @@ type Existing = Replay & { auction: Auction }
 type ActionOf<Type extends Action['type']> = Extract<Action, { type: Type }>
 
 function replay(actions: readonly Action[], lots: readonly string[]): Replay {
-  let current: Replay = { auction: null, admitted: 0, lots, passed: [] }
+  let current: Replay = { auction: null, admitted: 0, lots, passed: [], before: null }
   for (const action of actions) {
     const outcome = step(current, action)
     // An illegal action never changes the state.
@@ -149,9 +172,11 @@ function step(current: Replay, action: Action): Outcome {
   const existing = { ...current, auction: current.auction }
   switch (action.type) {
     case 'bid':
-      return bid(existing, action)
+      return taken(existing, bid(existing, action))
     case 'passed':
-      return pass(existing, action)
+      return taken(existing, pass(existing, action))
+    case 'undone':
+      return undo(existing)
     default:
       return inLobby(existing, action)
   }
@@ -215,6 +240,7 @@ function create(current: Replay, action: ActionOf<'created'>): Outcome {
       bidding: null,
       sold: [],
       history: [],
+      lastUndone: null,
     },
   }
 }
@@ -273,6 +299,30 @@ function pass(current: Existing, action: ActionOf<'passed'>): Outcome {
     return { ...current, auction: { ...auction, bidding: { ...bidding, turnPlayerId: (next ?? player).id } } }
   }
   return carryOn({ ...current, passed: [...current.passed, player.id] }, auction, bidding.lotId, bidding.highBid, player.id)
+}
+
+/** A turn that was taken from `current`: it can be undone, and it clears what the last undo said. */
+function taken(current: Existing, outcome: Outcome): Outcome {
+  if ('refused' in outcome || outcome.auction === null) return outcome
+  return { ...outcome, before: current, auction: { ...outcome.auction, lastUndone: null } }
+}
+
+/**
+ * Puts the auction back as it stood before the most recent bid or pass that
+ * has not been undone. That takes back a sale it caused, with the balance,
+ * the lot and the turn as they were. There is no way to undo an undo.
+ */
+function undo(current: Existing): Outcome {
+  const { before } = current
+  if (before === null || before.auction === null) return { refused: 'There is no bid or pass to undo.' }
+  // The turn that is being undone added its own entry, then a sale if it caused one.
+  const [action, sale] = current.auction.history.slice(before.auction.history.length)
+  if (action === undefined || action.type === 'sold') return { refused: 'There is no bid or pass to undo.' }
+  const lastUndone: Undone = {
+    action,
+    sale: sale?.type === 'sold' ? { lotId: sale.lotId, playerId: sale.playerId, price: sale.price } : null,
+  }
+  return { ...before, auction: { ...before.auction, lastUndone } }
 }
 
 /** The current lot and the player acting, or why `playerId` may not act now. */

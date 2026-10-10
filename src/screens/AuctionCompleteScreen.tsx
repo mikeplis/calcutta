@@ -1,6 +1,7 @@
 import { bracketFor } from '../bracket/bracket'
-import type { OpenView } from '../connection/connection'
+import type { OpenAuction, OpenView } from '../connection/connection'
 import { auctionOutcome } from '../rules/outcome'
+import { UndoControl } from './auction/UndoControl'
 import { Screen } from './components/ui'
 import { LotsTable } from './results/LotsTable'
 import { PlayersSummary } from './results/PlayersSummary'
@@ -15,7 +16,7 @@ import { StartAnotherAuction } from './results/StartAnotherAuction'
  * The page is a column of sections, each a component in `./results` that
  * draws one thing. A new section is one more line below.
  */
-export function AuctionCompleteScreen(props: { view: OpenView }) {
+export function AuctionCompleteScreen(props: { view: OpenView; auction: OpenAuction }) {
   const { auction: details, me } = props.view
   const bracket = bracketFor(details.tournamentYear)
   const bracketLots = bracket?.lots ?? []
@@ -25,7 +26,8 @@ export function AuctionCompleteScreen(props: { view: OpenView }) {
 
   return (
     <Screen title={details.name} subtitle={`${details.tournamentYear} tournament · The auction is complete`}>
-      {/* The admin's Undo control goes here, first on the page (ticket 09). */}
+      {/* Admin devices only. It takes back the turn that sold the last lot. */}
+      <UndoControl auction={props.auction} details={details} me={me} />
       {/* Without a bracket for the year there are no teams to score. */}
       {bracket !== undefined && <Standings auction={details} bracket={bracket} />}
       <PlayersSummary players={outcome.players} />
