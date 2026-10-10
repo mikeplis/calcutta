@@ -1,3 +1,4 @@
+import { RECENT_AUCTIONS_PATH } from '../connection/links'
 import { goTo } from './navigation'
 import { Button, Screen } from './components/ui'
 import { LobbyScreen } from './LobbyScreen'
@@ -7,8 +8,8 @@ import { useAuction } from './useAuction'
  * Everything at an auction's link. Which screen shows depends on the stage of
  * the auction, so every stage shares the one link.
  */
-export function AuctionScreen(props: { auctionId: string }) {
-  const { view, auction } = useAuction(props.auctionId)
+export function AuctionScreen(props: { auctionId: string; adminKey: string | null }) {
+  const { view, auction } = useAuction(props.auctionId, props.adminKey)
 
   switch (view.status) {
     case 'loading':
@@ -18,6 +19,9 @@ export function AuctionScreen(props: { auctionId: string }) {
         <Screen title="Calcutta" subtitle="There is no auction at this link. Check that you have the whole link.">
           <Button quiet onClick={() => goTo('/')}>
             Create an auction
+          </Button>
+          <Button quiet onClick={() => goTo(RECENT_AUCTIONS_PATH)}>
+            Recent auctions
           </Button>
         </Screen>
       )

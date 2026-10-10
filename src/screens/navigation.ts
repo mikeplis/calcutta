@@ -19,6 +19,12 @@ export function usePage(): Page {
   return pageAt({ pathname, search })
 }
 
+/** Swaps the address for another path within the app, leaving no way back to the old one. */
+export function replaceAddress(path: string): void {
+  window.history.replaceState(null, '', path)
+  window.dispatchEvent(new PopStateEvent('popstate'))
+}
+
 /** Goes to a path within the app, such as `auctionPath(id)` or `/`. */
 export function goTo(path: string): void {
   window.history.pushState(null, '', path)

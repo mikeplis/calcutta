@@ -26,6 +26,8 @@ export type Submitted = { ok: true } | { ok: false; reason: string }
 export interface Me {
   /** The player this device is, or null if it is not one. */
   player: Player | null
+  /** True once the device has chosen to watch. A spectator is never a player. */
+  isSpectator: boolean
   isAdmin: boolean
   /** Held by admin devices only. It goes in the admin link. */
   adminKey: string | null
@@ -62,13 +64,36 @@ export interface OpenAuction {
   join(name: string): Promise<Submitted>
   /** Adds an action if the rules allow it against the auction as it is at that moment. */
   submit(action: SubmittedAction): Promise<Submitted>
+  /**
+   * Makes this device an existing player, taking the answer at face value
+   * (ADR 0002). Only the device's memory changes. The auction does not.
+   */
+  choosePlayer(playerId: string): void
+  /** Makes this device a spectator. Only the device's memory changes. */
+  watch(): void
+  /** Forgets which player this device is, or that it is watching, so it is asked again. */
+  chooseAgain(): void
+}
+
+/** An auction this device has visited. */
+export interface RecentAuction {
+  auctionId: string
+  name: string
+  /** When this device last opened it, in milliseconds since the epoch. */
+  visitedAt: number
 }
 
 export interface Connection {
   /** Creates an auction and makes this device its admin. */
   createAuction(details: AuctionDetails): Promise<Created>
-  /** The auction at a link. Asking twice for the same auction gives the same object. */
-  openAuction(auctionId: string): OpenAuction
+  /**
+   * The auction at a link. Asking twice for the same auction gives the same
+   * object. Pass the key from an admin link as `adminKey` and the device
+   * becomes the admin of that auction, if it is the key made with the auction.
+   */
+  openAuction(auctionId: string, adminKey?: string | null): OpenAuction
+  /** The auctions this device has visited, the most recently visited first. */
+  recentAuctions(): RecentAuction[]
 }
 
 interface StoredAuction {
@@ -78,24 +103,35 @@ interface StoredAuction {
 
 interface Remembered {
   playerId: string | null
+  spectator: boolean
   adminKey: string | null
 }
 
+const RECENT_AUCTIONS_KEY = 'calcutta.recent'
+
 const UNREACHABLE = 'Could not reach the auction. Check your connection and try again.'
 
-export function connectDevice(device: { firestore: Firestore; memory: DeviceMemory }): Connection {
-  const { firestore, memory } = device
+export function connectDevice(device: {
+  firestore: Firestore
+  memory: DeviceMemory
+  /** The time now, in milliseconds since the epoch. Tests set it. */
+  now?: () => number
+}): Connection {
+  const { firestore, memory, now = Date.now } = device
   const auctions = collection(firestore, 'auctions')
-  const open = new Map<string, OpenAuction>()
+  const open = new Map<string, { auction: OpenAuction; refresh: () => void }>()
+  /** Keys from admin links that have not yet been checked against their auction. */
+  const offeredAdminKeys = new Map<string, string>()
 
   function remembered(auctionId: string): Remembered {
-    const nothing = { playerId: null, adminKey: null }
+    const nothing = { playerId: null, spectator: false, adminKey: null }
     try {
       const stored: unknown = JSON.parse(memory.getItem(memoryKey(auctionId)) ?? 'null')
       if (typeof stored !== 'object' || stored === null) return nothing
-      const { playerId, adminKey } = stored as Record<string, unknown>
+      const { playerId, spectator, adminKey } = stored as Record<string, unknown>
       return {
         playerId: typeof playerId === 'string' ? playerId : null,
+        spectator: spectator === true,
         adminKey: typeof adminKey === 'string' ? adminKey : null,
       }
     } catch {
@@ -105,6 +141,21 @@ export function connectDevice(device: { firestore: Firestore; memory: DeviceMemo
 
   function remember(auctionId: string, change: Partial<Remembered>): void {
     memory.setItem(memoryKey(auctionId), JSON.stringify({ ...remembered(auctionId), ...change }))
+  }
+
+  function recentAuctions(): RecentAuction[] {
+    try {
+      const stored: unknown = JSON.parse(memory.getItem(RECENT_AUCTIONS_KEY) ?? '[]')
+      if (!Array.isArray(stored)) return []
+      return stored.filter(isRecentAuction)
+    } catch {
+      return []
+    }
+  }
+
+  function rememberVisit(auctionId: string, name: string): void {
+    const others = recentAuctions().filter((recent) => recent.auctionId !== auctionId)
+    memory.setItem(RECENT_AUCTIONS_KEY, JSON.stringify([{ auctionId, name, visitedAt: now() }, ...others]))
   }
 
   async function createAuction(details: AuctionDetails): Promise<Created> {
@@ -126,18 +177,26 @@ export function connectDevice(device: { firestore: Firestore; memory: DeviceMemo
       return { ok: false, reason: UNREACHABLE }
     }
     remember(reference.id, { adminKey: stored.adminKey })
+    rememberVisit(reference.id, auctionFrom(stored.actions).name)
     return { ok: true, auctionId: reference.id, adminKey: stored.adminKey }
   }
 
-  function openAuction(auctionId: string): OpenAuction {
+  function openAuction(auctionId: string, adminKey: string | null = null): OpenAuction {
+    if (adminKey !== null) offeredAdminKeys.set(auctionId, adminKey)
     const existing = open.get(auctionId)
-    if (existing !== undefined) return existing
+    if (existing !== undefined) {
+      if (adminKey !== null) existing.refresh()
+      return existing.auction
+    }
 
     const reference = doc(auctions, auctionId)
     const listeners = new Set<() => void>()
     const loading: AuctionView = { status: 'loading' }
     let view: AuctionView = loading
     let actions: Action[] | null = null
+    /** The admin key made with the auction, once the auction has been read. */
+    let trueAdminKey: string | null = null
+    let visitRemembered = false
     let stopListening: (() => void) | null = null
 
     function show(next: AuctionView): void {
@@ -148,9 +207,24 @@ export function connectDevice(device: { firestore: Firestore; memory: DeviceMemo
     function showAuction(): void {
       if (actions === null) return
       const auction = auctionFrom(actions)
-      const { playerId, adminKey } = remembered(auctionId)
+      const offered = offeredAdminKeys.get(auctionId)
+      if (offered !== undefined) {
+        offeredAdminKeys.delete(auctionId)
+        // A key that is not this auction's is dropped, and costs the device nothing.
+        if (offered === trueAdminKey) remember(auctionId, { adminKey: offered })
+      }
+      if (!visitRemembered) {
+        visitRemembered = true
+        rememberVisit(auctionId, auction.name)
+      }
+      const { playerId, spectator, adminKey } = remembered(auctionId)
       const player = auction.players.find((candidate) => candidate.id === playerId) ?? null
-      show({ status: 'open', auction, me: { player, isAdmin: adminKey !== null, adminKey } })
+      const isAdmin = adminKey !== null && adminKey === trueAdminKey
+      show({
+        status: 'open',
+        auction,
+        me: { player, isSpectator: spectator && player === null, isAdmin, adminKey: isAdmin ? adminKey : null },
+      })
     }
 
     function subscribe(listener: () => void): () => void {
@@ -164,6 +238,7 @@ export function connectDevice(device: { firestore: Firestore; memory: DeviceMemo
             show({ status: 'missing' })
           } else {
             actions = stored.actions
+            trueAdminKey = stored.adminKey
             showAuction()
           }
         },
@@ -178,6 +253,8 @@ export function connectDevice(device: { firestore: Firestore; memory: DeviceMemo
         stopListening?.()
         stopListening = null
         actions = null
+        trueAdminKey = null
+        visitRemembered = false
         view = loading
       }
     }
@@ -212,19 +289,49 @@ export function connectDevice(device: { firestore: Firestore; memory: DeviceMemo
       if (!added.ok) return added
       // The newest player in the list this join produced is the one who joined.
       const joined = auctionFrom(added.actions).players.at(-1)
-      if (joined !== undefined) remember(auctionId, { playerId: joined.id })
+      if (joined !== undefined) remember(auctionId, { playerId: joined.id, spectator: false })
       showAuction()
       return { ok: true }
     }
 
-    const auction: OpenAuction = { auctionId, current: () => view, subscribe, join, submit }
-    open.set(auctionId, auction)
+    function choosePlayer(playerId: string): void {
+      remember(auctionId, { playerId, spectator: false })
+      showAuction()
+    }
+
+    function watch(): void {
+      remember(auctionId, { playerId: null, spectator: true })
+      showAuction()
+    }
+
+    function chooseAgain(): void {
+      remember(auctionId, { playerId: null, spectator: false })
+      showAuction()
+    }
+
+    const auction: OpenAuction = {
+      auctionId,
+      current: () => view,
+      subscribe,
+      join,
+      submit,
+      choosePlayer,
+      watch,
+      chooseAgain,
+    }
+    open.set(auctionId, { auction, refresh: showAuction })
     return auction
   }
 
-  return { createAuction, openAuction }
+  return { createAuction, openAuction, recentAuctions }
 }
 
 function memoryKey(auctionId: string): string {
   return `calcutta.auction.${auctionId}`
+}
+
+function isRecentAuction(value: unknown): value is RecentAuction {
+  if (typeof value !== 'object' || value === null) return false
+  const { auctionId, name, visitedAt } = value as Record<string, unknown>
+  return typeof auctionId === 'string' && typeof name === 'string' && typeof visitedAt === 'number'
 }

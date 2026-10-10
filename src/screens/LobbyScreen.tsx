@@ -3,6 +3,7 @@ import type { OpenAuction, OpenView } from '../connection/connection'
 import { adminLink, auctionLink } from '../connection/links'
 import { Button, ErrorMessage, Field, Screen, Section, textInput } from './components/ui'
 import { LinkToCopy } from './components/LinkToCopy'
+import { ChooseWhoYouAre, WhoYouAre } from './WhoYouAre'
 
 export function LobbyScreen(props: { view: OpenView; auction: OpenAuction }) {
   const { auction: details, me } = props.view
@@ -48,12 +49,13 @@ export function LobbyScreen(props: { view: OpenView; auction: OpenAuction }) {
         )}
       </Section>
 
-      {me.player === null ? (
-        <JoinForm auction={props.auction} isAdmin={me.isAdmin} />
+      {me.player === null && !me.isSpectator ? (
+        <>
+          <JoinForm auction={props.auction} isAdmin={me.isAdmin} />
+          <ChooseWhoYouAre view={props.view} auction={props.auction} />
+        </>
       ) : (
-        <p className="text-center text-slate-300">
-          You are in as <strong className="font-semibold text-slate-100">{me.player.name}</strong>.
-        </p>
+        <WhoYouAre me={me} auction={props.auction} />
       )}
     </Screen>
   )
