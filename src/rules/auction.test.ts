@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { auctionFrom, judge, type Action } from './auction'
+import * as rules from './auction'
+import type { Action } from './auction'
+
+// Every auction in this file has the same two lots to sell. These tests are
+// about the lobby, where the lots do not matter beyond there being some.
+const LOTS = ['east-14-15-16', 'east-12-13']
+const auctionFrom = (actions: readonly Action[]) => rules.auctionFrom(actions, LOTS)
+const judge = (actions: readonly Action[], action: Action) => rules.judge(actions, action, LOTS)
 
 const created: Action = { type: 'created', name: 'Plis family', startingBalance: 100, tournamentYear: 2026 }
 
@@ -15,6 +22,9 @@ describe('creating an auction', () => {
       tournamentYear: 2026,
       stage: 'lobby',
       players: [],
+      bidding: null,
+      sold: [],
+      history: [],
     })
   })
 

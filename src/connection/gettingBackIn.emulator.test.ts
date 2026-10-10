@@ -39,7 +39,7 @@ describe('reopening the auction link on a device that remembers', () => {
     const reopened = connectDevice(mikesPhone).openAuction(auctionId)
 
     const lobby = await auctionOn(reopened, hasPlayers(2))
-    expect(lobby.me.player).toEqual({ id: lobby.auction.players[1].id, name: 'Mike', balance: 100 })
+    expect(lobby.me.player).toEqual({ id: lobby.auction.players[1].id, name: 'Mike', balance: 100, lots: [] })
     expect(lobby.me.isSpectator).toBe(false)
     expect(names(lobby)).toEqual(['Dad', 'Mike'])
   })

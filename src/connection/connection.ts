@@ -4,10 +4,11 @@
 // is one document, `auctions/<auction id>`, holding its ordered list of
 // actions (ADR 0001) and the admin key made with it. Nothing computed is
 // stored: every device works the auction out from the list with the rules
-// module. Who this device is lives in the device's memory and nowhere else
-// (ADR 0002).
+// module, selling the lots of the auction's tournament year. Who this device
+// is lives in the device's memory and nowhere else (ADR 0002).
 
 import { collection, doc, onSnapshot, runTransaction, setDoc, type Firestore } from 'firebase/firestore'
+import { bracketFor } from '../bracket/bracket'
 import { auctionFrom, judge, type Action, type Auction, type Player } from '../rules/auction'
 import type { DeviceMemory } from './deviceMemory'
 
@@ -65,7 +66,8 @@ export interface OpenAuction {
   /**
    * Adds an action if the rules allow it against the auction as it is at that
    * moment. Adding a player, removing one and Start are refused on a device
-   * that is not the admin.
+   * that is not the admin. A bid or pass is refused unless it is for the
+   * player this device is, or is marked `byAdmin` on an admin device.
    */
   submit(action: SubmittedAction): Promise<Submitted>
   /**
@@ -115,6 +117,8 @@ const RECENT_AUCTIONS_KEY = 'calcutta.recent'
 
 /** The actions only an admin device may submit. */
 const ADMIN_ONLY: ReadonlySet<Action['type']> = new Set(['added', 'removed', 'started'])
+
+const NOT_THE_ADMIN = 'Only the admin can do that.'
 
 const UNREACHABLE = 'Could not reach the auction. Check your connection and try again.'
 
@@ -172,7 +176,7 @@ export function connectDevice(device: {
       startingBalance: details.startingBalance,
       tournamentYear: details.tournamentYear,
     }
-    const verdict = judge([], created)
+    const verdict = judge([], created, lotsSoldIn([created]))
     if (!verdict.legal) return { ok: false, reason: verdict.reason }
 
     const reference = doc(auctions)
@@ -184,7 +188,7 @@ export function connectDevice(device: {
       return { ok: false, reason: UNREACHABLE }
     }
     remember(reference.id, { adminKey: stored.adminKey })
-    rememberVisit(reference.id, auctionFrom(stored.actions).name)
+    rememberVisit(reference.id, auctionFrom(stored.actions, lotsSoldIn(stored.actions)).name)
     return { ok: true, auctionId: reference.id, adminKey: stored.adminKey }
   }
 
@@ -213,7 +217,7 @@ export function connectDevice(device: {
 
     function showAuction(): void {
       if (actions === null) return
-      const auction = auctionFrom(actions)
+      const auction = auctionFrom(actions, lotsSoldIn(actions))
       const offered = offeredAdminKeys.get(auctionId)
       if (offered !== undefined) {
         offeredAdminKeys.delete(auctionId)
@@ -274,7 +278,7 @@ export function connectDevice(device: {
         return await runTransaction(firestore, async (transaction) => {
           const stored = (await transaction.get(reference)).data() as StoredAuction | undefined
           const before = stored?.actions ?? []
-          const verdict = judge(before, action)
+          const verdict = judge(before, action, lotsSoldIn(before))
           if (!verdict.legal) return { ok: false as const, reason: verdict.reason }
           const after = [...before, action]
           transaction.update(reference, { actions: after })
@@ -290,8 +294,15 @@ export function connectDevice(device: {
       // The admin key is not checked against the stored one: the auction is
       // open to anyone with the link (ADR 0002). This keeps a device that
       // never opened the admin link from running the lobby by accident.
-      if (ADMIN_ONLY.has(action.type) && remembered(auctionId).adminKey === null) {
-        return { ok: false, reason: 'Only the admin can do that.' }
+      const { playerId, adminKey } = remembered(auctionId)
+      if (ADMIN_ONLY.has(action.type) && adminKey === null) return { ok: false, reason: NOT_THE_ADMIN }
+      if (action.type === 'bid' || action.type === 'passed') {
+        // A turn is taken by the player it belongs to, on a device that is
+        // that player, or entered for them by the admin and recorded as such.
+        if (action.byAdmin && adminKey === null) return { ok: false, reason: NOT_THE_ADMIN }
+        if (!action.byAdmin && action.playerId !== playerId) {
+          return { ok: false, reason: 'This device is not that player.' }
+        }
       }
       const added = await add(action)
       return added.ok ? { ok: true } : added
@@ -301,7 +312,7 @@ export function connectDevice(device: {
       const added = await add({ type: 'joined', name })
       if (!added.ok) return added
       // The newest player in the list this join produced is the one who joined.
-      const joined = auctionFrom(added.actions).players.at(-1)
+      const joined = auctionFrom(added.actions, lotsSoldIn(added.actions)).players.at(-1)
       if (joined !== undefined) remember(auctionId, { playerId: joined.id, spectator: false })
       showAuction()
       return { ok: true }
@@ -337,6 +348,16 @@ export function connectDevice(device: {
   }
 
   return { createAuction, openAuction, recentAuctions }
+}
+
+/**
+ * The IDs of the lots an auction sells, in selling order: those of the bracket
+ * for the tournament year it was created with. A year with no bracket has none.
+ */
+function lotsSoldIn(actions: readonly Action[]): string[] {
+  const created = actions.find((action) => action.type === 'created')
+  if (created === undefined) return []
+  return bracketFor(created.tournamentYear)?.lots.map((lot) => lot.id) ?? []
 }
 
 function memoryKey(auctionId: string): string {

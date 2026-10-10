@@ -30,6 +30,9 @@ describe('creating an auction', () => {
       tournamentYear: 2026,
       stage: 'lobby',
       players: [],
+      bidding: null,
+      sold: [],
+      history: [],
     })
   })
 

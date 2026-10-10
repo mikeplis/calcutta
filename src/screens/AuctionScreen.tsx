@@ -1,5 +1,6 @@
 import { RECENT_AUCTIONS_PATH } from '../connection/links'
-import { AuctionPagePlaceholder } from './AuctionPagePlaceholder'
+import { AuctionPage } from './auction/AuctionPage'
+import { AuctionCompleteScreen } from './AuctionCompleteScreen'
 import { AuctionStartedScreen } from './AuctionStartedScreen'
 import { goTo } from './navigation'
 import { Button, Screen } from './components/ui'
@@ -45,7 +46,10 @@ export function AuctionScreen(props: { auctionId: string; adminKey: string | nul
           if (view.me.player === null && !view.me.isAdmin && !view.me.isSpectator) {
             return <AuctionStartedScreen view={view} auction={auction} onWatch={() => auction.watch()} />
           }
-          return <AuctionPagePlaceholder view={view} />
+          return <AuctionPage view={view} auction={auction} />
+        case 'complete':
+          // Nobody is asked who they are here: the outcome is for any visitor.
+          return <AuctionCompleteScreen view={view} />
       }
   }
 }
