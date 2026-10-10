@@ -8,6 +8,18 @@ import tailwindcss from '@tailwindcss/vite'
 // vitest.emulator.config.ts.
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  server: {
+    proxy: {
+      // In production Firebase Hosting sends this path to the bracketFeed
+      // Cloud Function. `npm run dev` has no function, so it goes straight to
+      // the feed the function reads first, which answers in the same shape.
+      '/api/bracket-feed': {
+        target: 'https://ncaa-api.henrygd.me',
+        changeOrigin: true,
+        rewrite: (path) => path.replace('/api/bracket-feed', '/brackets/basketball-men/d1'),
+      },
+    },
+  },
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],

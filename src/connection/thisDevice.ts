@@ -40,4 +40,7 @@ function memoryOfThisDevice(): DeviceMemory {
   }
 }
 
-export const connection = connectDevice({ firestore: firestoreForThisDevice(), memory: memoryOfThisDevice() })
+/** The database this device talks to. Stored results share it with the connection. */
+export const firestore = firestoreForThisDevice()
+
+export const connection = connectDevice({ firestore, memory: memoryOfThisDevice() })

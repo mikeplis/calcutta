@@ -9,9 +9,24 @@
     ],
     "rewrites": [
       {
+        "source": "/api/bracket-feed/**",
+        "function": {
+          "functionId": "bracketFeed",
+          "region": "us-central1"
+        }
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }
+    ]
+  },
+  "functions": {
+    "source": "functions",
+    "runtime": "nodejs22",
+    "ignore": [
+      "node_modules",
+      "*.log"
     ]
   }
 }
