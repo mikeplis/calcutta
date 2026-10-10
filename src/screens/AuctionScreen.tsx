@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { RECENT_AUCTIONS_PATH } from '../connection/links'
 import { AuctionPagePlaceholder } from './AuctionPagePlaceholder'
 import { AuctionStartedScreen } from './AuctionStartedScreen'
 import { goTo } from './navigation'
@@ -10,10 +10,8 @@ import { useAuction } from './useAuction'
  * Everything at an auction's link. Which screen shows depends on the stage of
  * the auction, so every stage shares the one link.
  */
-export function AuctionScreen(props: { auctionId: string }) {
-  const { view, auction } = useAuction(props.auctionId)
-  // Chosen on this visit only. A reload asks again.
-  const [watching, setWatching] = useState(false)
+export function AuctionScreen(props: { auctionId: string; adminKey: string | null }) {
+  const { view, auction } = useAuction(props.auctionId, props.adminKey)
 
   switch (view.status) {
     case 'loading':
@@ -23,6 +21,9 @@ export function AuctionScreen(props: { auctionId: string }) {
         <Screen title="Calcutta" subtitle="There is no auction at this link. Check that you have the whole link.">
           <Button quiet onClick={() => goTo('/')}>
             Create an auction
+          </Button>
+          <Button quiet onClick={() => goTo(RECENT_AUCTIONS_PATH)}>
+            Recent auctions
           </Button>
         </Screen>
       )
@@ -41,8 +42,8 @@ export function AuctionScreen(props: { auctionId: string }) {
         case 'bidding':
           // A device that is nobody here is asked who it is before it sees the
           // auction. The admin is never asked: they may be running it without playing.
-          if (view.me.player === null && !view.me.isAdmin && !watching) {
-            return <AuctionStartedScreen view={view} auction={auction} onWatch={() => setWatching(true)} />
+          if (view.me.player === null && !view.me.isAdmin && !view.me.isSpectator) {
+            return <AuctionStartedScreen view={view} auction={auction} onWatch={() => auction.watch()} />
           }
           return <AuctionPagePlaceholder view={view} />
       }

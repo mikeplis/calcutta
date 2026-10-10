@@ -1,14 +1,28 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import type { AuctionView, OpenAuction } from '../connection/connection'
+import { auctionPath } from '../connection/links'
 import { connection } from '../connection/thisDevice'
+import { replaceAddress } from './navigation'
 
 /**
  * The auction at a link, kept current. `view` is what to draw, and `auction`
  * is what to send actions back through. Screens hold no auction state beyond
  * this.
+ *
+ * `adminKey` is the key in the address when the admin link was opened. It is
+ * handed to the connection, which makes this device the admin, and then taken
+ * out of the address bar so the admin cannot share it by copying the address.
  */
-export function useAuction(auctionId: string): { view: AuctionView; auction: OpenAuction } {
+export function useAuction(
+  auctionId: string,
+  adminKey: string | null = null,
+): { view: AuctionView; auction: OpenAuction } {
   const auction = connection.openAuction(auctionId)
   const view = useSyncExternalStore(auction.subscribe, auction.current)
+  useEffect(() => {
+    if (adminKey === null) return
+    connection.openAuction(auctionId, adminKey)
+    replaceAddress(auctionPath(auctionId))
+  }, [auctionId, adminKey])
   return { view, auction }
 }

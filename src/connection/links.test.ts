@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adminLink, auctionLink, pageAt } from './links'
+import { adminLink, auctionLink, pageAt, RECENT_AUCTIONS_PATH } from './links'
 
 const origin = 'https://calcutta-bid.web.app'
 
@@ -31,6 +31,13 @@ describe('the links to an auction', () => {
       auctionId: 'abc123',
       adminKey: null,
     })
+  })
+})
+
+describe('the recent auctions address', () => {
+  it('is the recent auctions page, with or without a trailing slash', () => {
+    expect(at(`${origin}${RECENT_AUCTIONS_PATH}`)).toEqual({ page: 'recent' })
+    expect(at('https://calcutta-bid.web.app/recent/')).toEqual({ page: 'recent' })
   })
 })
 

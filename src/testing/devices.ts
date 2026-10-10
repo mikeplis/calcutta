@@ -14,6 +14,8 @@ import { blankMemory, type DeviceMemory } from '../connection/deviceMemory'
 export interface Device {
   firestore: Firestore
   memory: DeviceMemory
+  /** The time on this device, for a test that sets it. Left out, it is the real time. */
+  now?: () => number
 }
 
 const running: FirebaseApp[] = []
