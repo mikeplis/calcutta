@@ -4,6 +4,7 @@ import { auctionOutcome } from '../rules/outcome'
 import { Screen } from './components/ui'
 import { LotsTable } from './results/LotsTable'
 import { PlayersSummary } from './results/PlayersSummary'
+import { Standings } from './results/Standings'
 import { StartAnotherAuction } from './results/StartAnotherAuction'
 
 /**
@@ -16,7 +17,8 @@ import { StartAnotherAuction } from './results/StartAnotherAuction'
  */
 export function AuctionCompleteScreen(props: { view: OpenView }) {
   const { auction: details, me } = props.view
-  const bracketLots = bracketFor(details.tournamentYear)?.lots ?? []
+  const bracket = bracketFor(details.tournamentYear)
+  const bracketLots = bracket?.lots ?? []
   // Without a bracket for the year there is nothing to say was left unsold.
   const lotIds = bracketLots.length > 0 ? bracketLots.map((lot) => lot.id) : details.sold.map((sold) => sold.lotId)
   const outcome = auctionOutcome(details, lotIds)
@@ -24,7 +26,8 @@ export function AuctionCompleteScreen(props: { view: OpenView }) {
   return (
     <Screen title={details.name} subtitle={`${details.tournamentYear} tournament · The auction is complete`}>
       {/* The admin's Undo control goes here, first on the page (ticket 09). */}
-      {/* The leaderboard goes here, above the results of the auction (ticket 13). */}
+      {/* Without a bracket for the year there are no teams to score. */}
+      {bracket !== undefined && <Standings auction={details} bracket={bracket} />}
       <PlayersSummary players={outcome.players} />
       <LotsTable lots={outcome.lots} bracketLots={bracketLots} />
       {me.isAdmin && <StartAnotherAuction />}
