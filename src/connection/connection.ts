@@ -65,8 +65,8 @@ export interface OpenAuction {
   join(name: string): Promise<Submitted>
   /**
    * Adds an action if the rules allow it against the auction as it is at that
-   * moment. Adding a player, removing one and Start are refused on a device
-   * that is not the admin. A bid or pass is refused unless it is for the
+   * moment. Adding a player, removing one, Start and undo are refused on a
+   * device that is not the admin. A bid or pass is refused unless it is for the
    * player this device is, or is marked `byAdmin` on an admin device.
    */
   submit(action: SubmittedAction): Promise<Submitted>
@@ -116,7 +116,7 @@ interface Remembered {
 const RECENT_AUCTIONS_KEY = 'calcutta.recent'
 
 /** The actions only an admin device may submit. */
-const ADMIN_ONLY: ReadonlySet<Action['type']> = new Set(['added', 'removed', 'started'])
+const ADMIN_ONLY: ReadonlySet<Action['type']> = new Set(['added', 'removed', 'started', 'undone'])
 
 const NOT_THE_ADMIN = 'Only the admin can do that.'
 
