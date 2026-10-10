@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { auctionPath } from '../connection/links'
+import { auctionPath, RECENT_AUCTIONS_PATH } from '../connection/links'
 import { connection } from '../connection/thisDevice'
 import { DEFAULT_STARTING_BALANCE } from '../rules/auction'
 import { CURRENT_TOURNAMENT_YEAR } from '../tournament'
@@ -54,6 +54,9 @@ export function CreateAuctionScreen() {
           Create auction
         </Button>
       </form>
+      <Button quiet onClick={() => goTo(RECENT_AUCTIONS_PATH)}>
+        Recent auctions
+      </Button>
     </Screen>
   )
 }
