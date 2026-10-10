@@ -8,7 +8,7 @@ This branch is V2, a rebuild. V1 is reachable through the `v1` git tag only and 
 - `npm run test:emulator` — the emulator tests (seam 2). Starts a local Firestore emulator, runs the `*.emulator.test.ts` files against it, and stops it. Needs Java.
 - `npm test` — the pure tests, then the emulator tests
 - `npm run build` — type check and production build into `dist/`
-- `npm run deploy` — build and deploy to Firebase Hosting. This replaces the live site. Only the user runs it.
+- `npm run deploy` — build and deploy to Firebase Hosting, and deploy the `bracketFeed` function. This replaces the live site. Only the user runs it.
 
 ### Emulator tests
 - A test file named `*.emulator.test.ts` runs only under `npm run test:emulator`. Any other `*.test.ts` is a pure test and must not import Firebase.
@@ -41,11 +41,16 @@ Built so far:
   - `deviceMemory.ts` — what a device remembers, shaped like `localStorage`.
   - `thisDevice.ts` — the one `connection` for the real browser and the real Firebase project. Only screens import it.
 - `src/screens/` — thin. They draw what the connection gives them through `useAuction(auctionId)` and send actions back, and hold no auction state. `AuctionScreen` picks the screen for the auction's stage. `navigation.ts` stands in for a router.
+- `src/results/` — tournament results.
+  - `results.ts` — pure. The results reader: `resultsFromFeed(feed, bracket, corrections?)` gives `Results`, which is `teams[teamId] = { roundsWon, eliminated, lostPlayIn }` plus `errors`. `teamIn(entry, results)` gives the team a lot entry has come down to, which for a play-in slot is the play-in winner or null. Tested against the saved feeds in `fixtures/`.
+  - `storedResults.ts` — `storedResults({ firestore }).resultsFor(year, { force })` reuses the copy in `results/<year>` if it is younger than ten minutes and otherwise fetches through the relay. It never writes the document's `corrections` field, which a developer fills in by hand. Tested at seam 2. Those tests share the one document `results/2026` and clear it before each test.
+  - `thisDevice.ts` — the one `results` store for the real browser. Only screens import it.
+- `functions/` — the `bracketFeed` Cloud Function, plain JavaScript with its own `package.json`. `relay.js` fetches the NCAA feed and `index.js` serves it at `/api/bracket-feed/<year>`. Never deploy it. Only the user does.
 - `src/testing/` — emulator test helpers: simulated devices (`devices.ts`) and waiting for a device to see something (`watching.ts`).
 
 Still to come, named by the spec:
 
-- The leaderboard module and the results reader — pure.
+- The leaderboard module — pure.
 - Bracket data — one bracket per tournament year, shipped with the app.
 
 Pure modules are tested at seam 1 and the connection module at seam 2. When a ticket adds a module, record its directory here.
