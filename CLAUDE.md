@@ -25,19 +25,28 @@ This branch is V2, a rebuild. V1 is reachable through the `v1` git tag only and 
 
 ## Stack
 - React 19, TypeScript, Tailwind CSS v4, Vite
-- No client state library, and no router yet
+- No client state library and no router. `src/screens/navigation.ts` reads the address bar.
+- `npm run dev` uses the real Firebase project. Set `VITE_FIRESTORE_EMULATOR_HOST=127.0.0.1:<port>` to point it at a local Firestore emulator instead.
 - Firebase: Firestore for auctions and results, Hosting for the app (site `calcutta-bid`)
 - Vitest for tests, with `firebase-tools` supplying the Firestore emulator
 - Screens have no component tests, so there is no jsdom or React Testing Library
 
 ## Architecture
-So far `src/` holds a placeholder page (`App.tsx`, `placeholder.ts`) and the emulator test helper (`src/testing/`). The spec names the modules that tickets will add:
+Built so far:
 
-- The auction rules module — pure. Takes a list of actions and the year's lots, returns the auction as it stands, and says whether an action is legal.
-- The auction connection module — the only thing screens use to reach an auction. Owns the device's memory and all Firestore reads and writes.
+- `src/rules/auction.ts` — the auction rules module, pure. `auctionFrom(actions)` returns the auction as it stands and `judge(actions, action)` says whether one more action is legal, with the reason if not. Both run the same `step`, so add a new kind of action by adding it to the `Action` type and giving `step` a case for it.
+- `src/connection/` — the auction connection module, the only thing screens use to reach an auction. It owns the device's memory and all Firestore reads and writes.
+  - `connection.ts` — `connectDevice({ firestore, memory })` gives `createAuction` and `openAuction(auctionId)`. An open auction has `current()`, `subscribe()`, `join(name)` and `submit(action)`. An auction is the document `auctions/<id>`, holding `actions` and `adminKey`.
+  - `links.ts` — pure. The auction link is `/a/<id>` and the admin link adds `?admin=<key>`. `pageAt` says which page an address shows.
+  - `deviceMemory.ts` — what a device remembers, shaped like `localStorage`.
+  - `thisDevice.ts` — the one `connection` for the real browser and the real Firebase project. Only screens import it.
+- `src/screens/` — thin. They draw what the connection gives them through `useAuction(auctionId)` and send actions back, and hold no auction state. `AuctionScreen` picks the screen for the auction's stage. `navigation.ts` stands in for a router.
+- `src/testing/` — emulator test helpers: simulated devices (`devices.ts`) and waiting for a device to see something (`watching.ts`).
+
+Still to come, named by the spec:
+
 - The leaderboard module and the results reader — pure.
 - Bracket data — one bracket per tournament year, shipped with the app.
-- Screens — thin. They draw what the connection module gives them and send actions back, and hold no auction state.
 
 Pure modules are tested at seam 1 and the connection module at seam 2. When a ticket adds a module, record its directory here.
 

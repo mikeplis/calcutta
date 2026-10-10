@@ -2,7 +2,7 @@
 
 An app for running a March Madness Calcutta. A group of people bid play money for ownership of tournament teams in a live auction, each from their own phone or computer, then follow a leaderboard as the tournament plays out.
 
-This branch is V2, a rebuild that so far shows a placeholder page. The plan is in `.scratch/calcutta-v2/spec.md` and the vocabulary is in `GLOSSARY.md`. V1 is kept under the `v1` git tag.
+This branch is V2, a rebuild in progress. So far an admin can create an auction and players can join its lobby. The plan is in `.scratch/calcutta-v2/spec.md` and the vocabulary is in `GLOSSARY.md`. V1 is kept under the `v1` git tag.
 
 ## Requirements
 
@@ -16,7 +16,7 @@ npm install
 npm run dev
 ```
 
-`npm run dev` serves the app at the address Vite prints.
+`npm run dev` serves the app at the address Vite prints. It reads and writes the real Firebase project. To use a local Firestore emulator instead, start one and set `VITE_FIRESTORE_EMULATOR_HOST=127.0.0.1:<port>` before `npm run dev`.
 
 ## Checks
 

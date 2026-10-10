@@ -1,10 +1,15 @@
-import { placeholderMessage } from './placeholder'
+import { AuctionScreen } from './screens/AuctionScreen'
+import { CreateAuctionScreen } from './screens/CreateAuctionScreen'
+import { usePage } from './screens/navigation'
 
 export function App() {
+  const page = usePage()
+
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-2 bg-slate-950 p-6 text-center text-slate-100">
-      <h1 className="text-3xl font-semibold">Calcutta</h1>
-      <p className="text-slate-400">{placeholderMessage()}</p>
-    </main>
+    <div className="min-h-dvh bg-slate-950 text-slate-100">
+      {page.page === 'create' && <CreateAuctionScreen />}
+      {/* Keyed so that moving to another auction starts its screens afresh. */}
+      {page.page === 'auction' && <AuctionScreen key={page.auctionId} auctionId={page.auctionId} />}
+    </div>
   )
 }

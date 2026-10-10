@@ -1,12 +1,19 @@
 // Simulated devices for the emulator tests (seam 2). Each device is its own
-// Firebase app with its own Firestore connection, so two devices in one test
-// talk to each other only through the emulator, as two phones would.
+// Firebase app with its own Firestore connection and its own memory, so two
+// devices in one test talk to each other only through the emulator, as two
+// phones would.
+//
+// Pass a device to `connectDevice` to get its auction connection. Connecting
+// the same device again is a reload: the memory is kept. A new device has an
+// empty memory.
 
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app'
 import { connectFirestoreEmulator, getFirestore, type Firestore } from 'firebase/firestore'
+import { blankMemory, type DeviceMemory } from '../connection/deviceMemory'
 
 export interface Device {
   firestore: Firestore
+  memory: DeviceMemory
 }
 
 const running: FirebaseApp[] = []
@@ -27,7 +34,7 @@ export function startDevice(): Device {
   running.push(app)
   const firestore = getFirestore(app)
   connectFirestoreEmulator(firestore, host, port)
-  return { firestore }
+  return { firestore, memory: blankMemory() }
 }
 
 /** Call from `afterEach`, so open listeners do not keep the test run alive. */
