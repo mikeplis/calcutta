@@ -12,8 +12,8 @@ dist
 dist-ssr
 *.local
 
-# Scraped data files
-scripts/kenpom.html
+# Firebase CLI and emulator
+.firebase
 
 # Editor directories and files
 .vscode/*
