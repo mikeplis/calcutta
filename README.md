@@ -30,6 +30,32 @@ npm run dev
 
 `npm run test:emulator` starts its own emulator on free ports and stops it afterwards, so it can run in several worktrees at once. The first run downloads the emulator.
 
+## Filling an auction
+
+To check the results page and the leaderboard without bidding by hand, one command makes a complete auction: players added by the admin, every lot of the year's bracket sold, at prices and to owners that vary. It prints the auction link and the admin link.
+
+```sh
+npm run fill-auction -- <players> <year> --emulator 127.0.0.1:8080
+```
+
+For example, `npm run fill-auction -- 8 2026 --emulator 127.0.0.1:8080` makes an auction of 8 players for the 2026 tournament. The year needs a bracket in `src/bracket/years`.
+
+The command must be told where to write, and its first line of output says where it is writing:
+
+| Option | Where the auction goes |
+| --- | --- |
+| `--emulator <host:port>` | A local Firestore emulator. Without the option, the address is read from `FIRESTORE_EMULATOR_HOST` or `VITE_FIRESTORE_EMULATOR_HOST`. |
+| `--real-project` | The real Firebase project, `calcutta2-ecac7`. The auction stays there, and anyone with its link can open it on the live site. |
+
+With neither option and neither variable set, it stops without writing. To see an emulator's auction, run the app against the same emulator: `VITE_FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run dev`. To start an emulator, run `npx firebase emulators:start --only firestore --project demo-calcutta`, which prints its address.
+
+Two more options:
+
+- `--origin <url>` sets the address the links begin with. The default is `http://localhost:5173` for the emulator and `https://calcutta-bid.web.app` for the real project.
+- `--seed <number>` gives a different auction. The same seed, players and year always give the same prices and owners. The default is 1.
+
+The auction is built by submitting ordinary actions through the auction connection, so it is a legal auction by the rules. Filling 14 players takes about 900 actions. Nothing in the app does this, and V1's test mode and Simulate button are gone.
+
 ## Tournament results
 
 Results come from the public NCAA bracket feed. A browser cannot call the feed, so the `bracketFeed` Cloud Function in `functions/` relays it, and Hosting sends `/api/bracket-feed/<year>` to that function. Under `npm run dev` the same path goes straight to the feed through Vite's proxy.
