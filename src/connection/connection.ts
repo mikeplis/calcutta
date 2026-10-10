@@ -62,7 +62,11 @@ export interface OpenAuction {
   subscribe(listener: () => void): () => void
   /** Joins the lobby under `name` and makes this device that player. */
   join(name: string): Promise<Submitted>
-  /** Adds an action if the rules allow it against the auction as it is at that moment. */
+  /**
+   * Adds an action if the rules allow it against the auction as it is at that
+   * moment. Adding a player, removing one and Start are refused on a device
+   * that is not the admin.
+   */
   submit(action: SubmittedAction): Promise<Submitted>
   /**
    * Makes this device an existing player, taking the answer at face value
@@ -108,6 +112,9 @@ interface Remembered {
 }
 
 const RECENT_AUCTIONS_KEY = 'calcutta.recent'
+
+/** The actions only an admin device may submit. */
+const ADMIN_ONLY: ReadonlySet<Action['type']> = new Set(['added', 'removed', 'started'])
 
 const UNREACHABLE = 'Could not reach the auction. Check your connection and try again.'
 
@@ -280,6 +287,12 @@ export function connectDevice(device: {
     }
 
     async function submit(action: SubmittedAction): Promise<Submitted> {
+      // The admin key is not checked against the stored one: the auction is
+      // open to anyone with the link (ADR 0002). This keeps a device that
+      // never opened the admin link from running the lobby by accident.
+      if (ADMIN_ONLY.has(action.type) && remembered(auctionId).adminKey === null) {
+        return { ok: false, reason: 'Only the admin can do that.' }
+      }
       const added = await add(action)
       return added.ok ? { ok: true } : added
     }

@@ -1,4 +1,6 @@
 import { RECENT_AUCTIONS_PATH } from '../connection/links'
+import { AuctionPagePlaceholder } from './AuctionPagePlaceholder'
+import { AuctionStartedScreen } from './AuctionStartedScreen'
 import { goTo } from './navigation'
 import { Button, Screen } from './components/ui'
 import { LobbyScreen } from './LobbyScreen'
@@ -37,6 +39,13 @@ export function AuctionScreen(props: { auctionId: string; adminKey: string | nul
       switch (view.auction.stage) {
         case 'lobby':
           return <LobbyScreen view={view} auction={auction} />
+        case 'bidding':
+          // A device that is nobody here is asked who it is before it sees the
+          // auction. The admin is never asked: they may be running it without playing.
+          if (view.me.player === null && !view.me.isAdmin && !view.me.isSpectator) {
+            return <AuctionStartedScreen view={view} auction={auction} onWatch={() => auction.watch()} />
+          }
+          return <AuctionPagePlaceholder view={view} />
       }
   }
 }

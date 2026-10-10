@@ -11,6 +11,12 @@ export const DEFAULT_STARTING_BALANCE = 100
 export type Action =
   | { type: 'created'; name: string; startingBalance: number; tournamentYear: number }
   | { type: 'joined'; name: string }
+  /** The admin put a player in by name. That player needs no device. */
+  | { type: 'added'; name: string }
+  /** The admin took a player out of the lobby. */
+  | { type: 'removed'; playerId: string }
+  /** The admin pressed Start. The lobby closes for good. */
+  | { type: 'started' }
 
 export interface Player {
   /** Fixed for the life of the auction, and never reused after a removal. */
@@ -19,7 +25,11 @@ export interface Player {
   balance: number
 }
 
-export type Stage = 'lobby'
+/** `lobby` until the admin presses Start, then `bidding`. */
+export type Stage = 'lobby' | 'bidding'
+
+/** Start is refused with fewer players than this in the lobby. */
+export const FEWEST_PLAYERS_TO_START = 2
 
 /** The auction as it stands. Enough to draw every screen. */
 export interface Auction {
@@ -56,6 +66,8 @@ interface Replay {
 
 type Outcome = Replay | { refused: string }
 
+type Existing = Replay & { auction: Auction }
+
 type ActionOf<Type extends Action['type']> = Extract<Action, { type: Type }>
 
 function replay(actions: readonly Action[]): Replay {
@@ -72,10 +84,41 @@ function step(current: Replay, action: Action): Outcome {
   if (action.type === 'created') return create(current, action)
   if (current.auction === null) return { refused: 'This auction does not exist.' }
   const existing = { ...current, auction: current.auction }
-  switch (action.type) {
-    case 'joined':
-      return join(existing, action)
+  if (existing.auction.stage !== 'lobby') {
+    // Everything below belongs to the lobby, and Start closes it for good.
+    return {
+      refused:
+        action.type === 'started'
+          ? 'The auction has already started.'
+          : 'The auction has started. Nobody can join or leave now.',
+    }
   }
+  switch (action.type) {
+    case 'started':
+      return start(existing)
+    case 'joined':
+      return admit(existing, action.name, 'Type a name to join.')
+    case 'added':
+      return admit(existing, action.name, 'Type the name of the player to add.')
+    case 'removed':
+      return remove(existing, action)
+  }
+}
+
+function start(current: Existing): Outcome {
+  const { auction } = current
+  if (auction.players.length < FEWEST_PLAYERS_TO_START) {
+    return { refused: 'At least two players must be in before the auction can start.' }
+  }
+  return { ...current, auction: { ...auction, stage: 'bidding' } }
+}
+
+function remove(current: Existing, action: ActionOf<'removed'>): Outcome {
+  const { auction } = current
+  const staying = auction.players.filter((player) => player.id !== action.playerId)
+  if (staying.length === auction.players.length) return { refused: 'That player is not in this auction.' }
+  // `admitted` stays as it is, so the removed player's ID is never used again.
+  return { ...current, auction: { ...auction, players: staying } }
 }
 
 function create(current: Replay, action: ActionOf<'created'>): Outcome {
@@ -97,10 +140,11 @@ function create(current: Replay, action: ActionOf<'created'>): Outcome {
   }
 }
 
-function join(current: Replay & { auction: Auction }, action: ActionOf<'joined'>): Outcome {
+/** Lets a player into the lobby, at the end of the rotation. Joining and being added differ only in who typed the name. */
+function admit(current: Existing, typedName: string, refusalIfEmpty: string): Outcome {
   const { auction } = current
-  const name = action.name.trim()
-  if (name === '') return { refused: 'Type a name to join.' }
+  const name = typedName.trim()
+  if (name === '') return { refused: refusalIfEmpty }
   const namesake = auction.players.find((player) => player.name.toLowerCase() === name.toLowerCase())
   if (namesake !== undefined) {
     return { refused: `Someone called ${namesake.name} has already joined. Choose a different name.` }
