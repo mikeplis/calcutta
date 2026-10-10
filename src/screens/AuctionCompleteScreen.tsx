@@ -1,19 +1,33 @@
+import { bracketFor } from '../bracket/bracket'
 import type { OpenView } from '../connection/connection'
+import { auctionOutcome } from '../rules/outcome'
 import { Screen } from './components/ui'
+import { LotsTable } from './results/LotsTable'
+import { PlayersSummary } from './results/PlayersSummary'
+import { StartAnotherAuction } from './results/StartAnotherAuction'
 
 /**
- * What every device shows once the last lot has sold, whoever it is. It says
- * only that the auction is over. Ticket 11 puts the results here.
+ * The results page: what every device shows once the auction is complete,
+ * whoever it is. It is drawn only while the stage is `complete`, so if the
+ * admin undoes the completing sale every device is back on the auction page.
+ *
+ * The page is a column of sections, each a component in `./results` that
+ * draws one thing. A new section is one more line below.
  */
 export function AuctionCompleteScreen(props: { view: OpenView }) {
-  const { auction: details } = props.view
+  const { auction: details, me } = props.view
+  const bracketLots = bracketFor(details.tournamentYear)?.lots ?? []
+  // Without a bracket for the year there is nothing to say was left unsold.
+  const lotIds = bracketLots.length > 0 ? bracketLots.map((lot) => lot.id) : details.sold.map((sold) => sold.lotId)
+  const outcome = auctionOutcome(details, lotIds)
 
   return (
-    <Screen title={details.name} subtitle={`${details.tournamentYear} tournament`}>
-      <p className="text-slate-300">
-        The auction is complete. {details.sold.length === 1 ? 'The one lot has' : `All ${details.sold.length} lots have`}{' '}
-        been sold.
-      </p>
+    <Screen title={details.name} subtitle={`${details.tournamentYear} tournament · The auction is complete`}>
+      {/* The admin's Undo control goes here, first on the page (ticket 09). */}
+      {/* The leaderboard goes here, above the results of the auction (ticket 13). */}
+      <PlayersSummary players={outcome.players} />
+      <LotsTable lots={outcome.lots} bracketLots={bracketLots} />
+      {me.isAdmin && <StartAnotherAuction />}
     </Screen>
   )
 }
