@@ -4,6 +4,7 @@ import { adminLink, auctionLink } from '../connection/links'
 import { Button, ErrorMessage, Field, Screen, Section, textInput } from './components/ui'
 import { LinkToCopy } from './components/LinkToCopy'
 import { LotList } from './components/LotList'
+import { AddPlayerForm, RemovePlayerButton, StartControls } from './LobbyAdminControls'
 
 export function LobbyScreen(props: { view: OpenView; auction: OpenAuction }) {
   const { auction: details, me } = props.view
@@ -42,6 +43,7 @@ export function LobbyScreen(props: { view: OpenView; auction: OpenAuction }) {
                   <span className="w-6 text-right text-sm text-slate-500 tabular-nums">{index + 1}</span>
                   <span className="min-w-0 flex-1 break-words">{player.name}</span>
                   {player.id === me.player?.id && <span className="text-sm text-sky-400">You</span>}
+                  {me.isAdmin && <RemovePlayerButton auction={props.auction} player={player} />}
                 </li>
               ))}
             </ol>
@@ -56,6 +58,9 @@ export function LobbyScreen(props: { view: OpenView; auction: OpenAuction }) {
           You are in as <strong className="font-semibold text-slate-100">{me.player.name}</strong>.
         </p>
       )}
+
+      {me.isAdmin && <AddPlayerForm auction={props.auction} />}
+      {me.isAdmin && <StartControls auction={props.auction} playerCount={details.players.length} />}
 
       <LotList tournamentYear={details.tournamentYear} />
     </Screen>

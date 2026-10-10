@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { AuctionPagePlaceholder } from './AuctionPagePlaceholder'
+import { AuctionStartedScreen } from './AuctionStartedScreen'
 import { goTo } from './navigation'
 import { Button, Screen } from './components/ui'
 import { LobbyScreen } from './LobbyScreen'
@@ -9,6 +12,8 @@ import { useAuction } from './useAuction'
  */
 export function AuctionScreen(props: { auctionId: string }) {
   const { view, auction } = useAuction(props.auctionId)
+  // Chosen on this visit only. A reload asks again.
+  const [watching, setWatching] = useState(false)
 
   switch (view.status) {
     case 'loading':
@@ -33,6 +38,13 @@ export function AuctionScreen(props: { auctionId: string }) {
       switch (view.auction.stage) {
         case 'lobby':
           return <LobbyScreen view={view} auction={auction} />
+        case 'bidding':
+          // A device that is nobody here is asked who it is before it sees the
+          // auction. The admin is never asked: they may be running it without playing.
+          if (view.me.player === null && !view.me.isAdmin && !watching) {
+            return <AuctionStartedScreen view={view} auction={auction} onWatch={() => setWatching(true)} />
+          }
+          return <AuctionPagePlaceholder view={view} />
       }
   }
 }
