@@ -1,0 +1,1307 @@
+{
+  "year": 2026,
+  "regions": [
+    "East",
+    "West",
+    "South",
+    "Midwest"
+  ],
+  "lots": [
+    {
+      "id": "east-14-15-16",
+      "region": "East",
+      "seeds": [
+        14,
+        15,
+        16
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "north-dakota-st",
+            "name": "North Dakota St.",
+            "seed": 14,
+            "region": "East",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/n/north-dakota-st.70.png",
+            "record": "27-7",
+            "conference": "Summit League"
+          }
+        },
+        {
+          "kind": "team",
+          "team": {
+            "id": "furman",
+            "name": "Furman",
+            "seed": 15,
+            "region": "East",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/f/furman.70.png",
+            "record": "22-12",
+            "conference": "SoCon"
+          }
+        },
+        {
+          "kind": "team",
+          "team": {
+            "id": "siena",
+            "name": "Siena",
+            "seed": 16,
+            "region": "East",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/s/siena.70.png",
+            "record": "23-11",
+            "conference": "Metro"
+          }
+        }
+      ]
+    },
+    {
+      "id": "east-12-13",
+      "region": "East",
+      "seeds": [
+        12,
+        13
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "uni",
+            "name": "Northern Iowa",
+            "seed": 12,
+            "region": "East",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/u/uni.70.png",
+            "record": "23-12",
+            "conference": "MVC"
+          }
+        },
+        {
+          "kind": "team",
+          "team": {
+            "id": "california-baptist",
+            "name": "Cal Baptist",
+            "seed": 13,
+            "region": "East",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/c/california-baptist.70.png",
+            "record": "25-8",
+            "conference": "UAC"
+          }
+        }
+      ]
+    },
+    {
+      "id": "east-11",
+      "region": "East",
+      "seeds": [
+        11
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "south-fla",
+            "name": "South Florida",
+            "seed": 11,
+            "region": "East",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/s/south-fla.70.png",
+            "record": "25-8",
+            "conference": "American"
+          }
+        }
+      ]
+    },
+    {
+      "id": "east-10",
+      "region": "East",
+      "seeds": [
+        10
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "ucf",
+            "name": "UCF",
+            "seed": 10,
+            "region": "East",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/u/ucf.70.png",
+            "record": "21-11",
+            "conference": "Big 12"
+          }
+        }
+      ]
+    },
+    {
+      "id": "east-9",
+      "region": "East",
+      "seeds": [
+        9
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "tcu",
+            "name": "TCU",
+            "seed": 9,
+            "region": "East",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/t/tcu.70.png",
+            "record": "22-11",
+            "conference": "Big 12"
+          }
+        }
+      ]
+    },
+    {
+      "id": "east-8",
+      "region": "East",
+      "seeds": [
+        8
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "ohio-st",
+            "name": "Ohio St.",
+            "seed": 8,
+            "region": "East",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/o/ohio-st.70.png",
+            "record": "21-12",
+            "conference": "Big Ten"
+          }
+        }
+      ]
+    },
+    {
+      "id": "east-7",
+      "region": "East",
+      "seeds": [
+        7
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "ucla",
+            "name": "UCLA",
+            "seed": 7,
+            "region": "East",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/u/ucla.70.png",
+            "record": "23-11",
+            "conference": "Big Ten"
+          }
+        }
+      ]
+    },
+    {
+      "id": "east-6",
+      "region": "East",
+      "seeds": [
+        6
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "louisville",
+            "name": "Louisville",
+            "seed": 6,
+            "region": "East",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/l/louisville.70.png",
+            "record": "23-10",
+            "conference": "ACC"
+          }
+        }
+      ]
+    },
+    {
+      "id": "east-5",
+      "region": "East",
+      "seeds": [
+        5
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "st-johns-ny",
+            "name": "St. John's",
+            "seed": 5,
+            "region": "East",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/s/st-johns-ny.70.png",
+            "record": "28-6",
+            "conference": "Big East"
+          }
+        }
+      ]
+    },
+    {
+      "id": "east-4",
+      "region": "East",
+      "seeds": [
+        4
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "kansas",
+            "name": "Kansas",
+            "seed": 4,
+            "region": "East",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/k/kansas.70.png",
+            "record": "23-10",
+            "conference": "Big 12"
+          }
+        }
+      ]
+    },
+    {
+      "id": "east-3",
+      "region": "East",
+      "seeds": [
+        3
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "michigan-st",
+            "name": "Michigan St.",
+            "seed": 3,
+            "region": "East",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/m/michigan-st.70.png",
+            "record": "25-7",
+            "conference": "Big Ten"
+          }
+        }
+      ]
+    },
+    {
+      "id": "east-2",
+      "region": "East",
+      "seeds": [
+        2
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "uconn",
+            "name": "UConn",
+            "seed": 2,
+            "region": "East",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/u/uconn.70.png",
+            "record": "29-5",
+            "conference": "Big East"
+          }
+        }
+      ]
+    },
+    {
+      "id": "east-1",
+      "region": "East",
+      "seeds": [
+        1
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "duke",
+            "name": "Duke",
+            "seed": 1,
+            "region": "East",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/d/duke.70.png",
+            "record": "32-2",
+            "conference": "ACC"
+          }
+        }
+      ]
+    },
+    {
+      "id": "west-14-15-16",
+      "region": "West",
+      "seeds": [
+        14,
+        15,
+        16
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "kennesaw-st",
+            "name": "Kennesaw St.",
+            "seed": 14,
+            "region": "West",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/k/kennesaw-st.70.png",
+            "record": "21-13",
+            "conference": "CUSA"
+          }
+        },
+        {
+          "kind": "team",
+          "team": {
+            "id": "queens-nc",
+            "name": "Queens (N.C.)",
+            "seed": 15,
+            "region": "West",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/q/queens-nc.70.png",
+            "record": "21-13",
+            "conference": "ASUN"
+          }
+        },
+        {
+          "kind": "team",
+          "team": {
+            "id": "long-island",
+            "name": "Long Island",
+            "seed": 16,
+            "region": "West",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/l/long-island.70.png",
+            "record": "24-10",
+            "conference": "NEC"
+          }
+        }
+      ]
+    },
+    {
+      "id": "west-12-13",
+      "region": "West",
+      "seeds": [
+        12,
+        13
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "high-point",
+            "name": "High Point",
+            "seed": 12,
+            "region": "West",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/h/high-point.70.png",
+            "record": "30-4",
+            "conference": "Big South"
+          }
+        },
+        {
+          "kind": "team",
+          "team": {
+            "id": "hawaii",
+            "name": "Hawaii",
+            "seed": 13,
+            "region": "West",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/h/hawaii.70.png",
+            "record": "24-8",
+            "conference": "Big West"
+          }
+        }
+      ]
+    },
+    {
+      "id": "west-11",
+      "region": "West",
+      "seeds": [
+        11
+      ],
+      "entries": [
+        {
+          "kind": "playIn",
+          "seed": 11,
+          "teams": [
+            {
+              "id": "texas",
+              "name": "Texas",
+              "seed": 11,
+              "region": "West",
+              "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/t/texas.70.png",
+              "record": "18-14",
+              "conference": "SEC"
+            },
+            {
+              "id": "north-carolina-st",
+              "name": "NC State",
+              "seed": 11,
+              "region": "West",
+              "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/n/north-carolina-st.70.png",
+              "record": "20-13",
+              "conference": "ACC"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "west-10",
+      "region": "West",
+      "seeds": [
+        10
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "missouri",
+            "name": "Missouri",
+            "seed": 10,
+            "region": "West",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/m/missouri.70.png",
+            "record": "20-12",
+            "conference": "SEC"
+          }
+        }
+      ]
+    },
+    {
+      "id": "west-9",
+      "region": "West",
+      "seeds": [
+        9
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "utah-st",
+            "name": "Utah St.",
+            "seed": 9,
+            "region": "West",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/u/utah-st.70.png",
+            "record": "28-6",
+            "conference": "Mountain West"
+          }
+        }
+      ]
+    },
+    {
+      "id": "west-8",
+      "region": "West",
+      "seeds": [
+        8
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "villanova",
+            "name": "Villanova",
+            "seed": 8,
+            "region": "West",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/v/villanova.70.png",
+            "record": "24-8",
+            "conference": "Big East"
+          }
+        }
+      ]
+    },
+    {
+      "id": "west-7",
+      "region": "West",
+      "seeds": [
+        7
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "miami-fl",
+            "name": "Miami (FL)",
+            "seed": 7,
+            "region": "West",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/m/miami-fl.70.png",
+            "record": "25-8",
+            "conference": "ACC"
+          }
+        }
+      ]
+    },
+    {
+      "id": "west-6",
+      "region": "West",
+      "seeds": [
+        6
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "byu",
+            "name": "BYU",
+            "seed": 6,
+            "region": "West",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/b/byu.70.png",
+            "record": "23-11",
+            "conference": "Big 12"
+          }
+        }
+      ]
+    },
+    {
+      "id": "west-5",
+      "region": "West",
+      "seeds": [
+        5
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "wisconsin",
+            "name": "Wisconsin",
+            "seed": 5,
+            "region": "West",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/w/wisconsin.70.png",
+            "record": "24-10",
+            "conference": "Big Ten"
+          }
+        }
+      ]
+    },
+    {
+      "id": "west-4",
+      "region": "West",
+      "seeds": [
+        4
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "arkansas",
+            "name": "Arkansas",
+            "seed": 4,
+            "region": "West",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/a/arkansas.70.png",
+            "record": "26-8",
+            "conference": "SEC"
+          }
+        }
+      ]
+    },
+    {
+      "id": "west-3",
+      "region": "West",
+      "seeds": [
+        3
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "gonzaga",
+            "name": "Gonzaga",
+            "seed": 3,
+            "region": "West",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/g/gonzaga.70.png",
+            "record": "30-3",
+            "conference": "WCC"
+          }
+        }
+      ]
+    },
+    {
+      "id": "west-2",
+      "region": "West",
+      "seeds": [
+        2
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "purdue",
+            "name": "Purdue",
+            "seed": 2,
+            "region": "West",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/p/purdue.70.png",
+            "record": "27-8",
+            "conference": "Big Ten"
+          }
+        }
+      ]
+    },
+    {
+      "id": "west-1",
+      "region": "West",
+      "seeds": [
+        1
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "arizona",
+            "name": "Arizona",
+            "seed": 1,
+            "region": "West",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/a/arizona.70.png",
+            "record": "32-2",
+            "conference": "Big 12"
+          }
+        }
+      ]
+    },
+    {
+      "id": "south-14-15-16",
+      "region": "South",
+      "seeds": [
+        14,
+        15,
+        16
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "penn",
+            "name": "Penn",
+            "seed": 14,
+            "region": "South",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/p/penn.70.png",
+            "record": "18-11",
+            "conference": "Ivy League"
+          }
+        },
+        {
+          "kind": "team",
+          "team": {
+            "id": "idaho",
+            "name": "Idaho",
+            "seed": 15,
+            "region": "South",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/i/idaho.70.png",
+            "record": "21-14",
+            "conference": "Big Sky"
+          }
+        },
+        {
+          "kind": "playIn",
+          "seed": 16,
+          "teams": [
+            {
+              "id": "prairie-view",
+              "name": "Prairie View A&M",
+              "seed": 16,
+              "region": "South",
+              "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/p/prairie-view.70.png",
+              "record": "18-17",
+              "conference": "SWAC"
+            },
+            {
+              "id": "lehigh",
+              "name": "Lehigh",
+              "seed": 16,
+              "region": "South",
+              "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/l/lehigh.70.png",
+              "record": "18-16",
+              "conference": "Patriot"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "south-12-13",
+      "region": "South",
+      "seeds": [
+        12,
+        13
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "mcneese",
+            "name": "McNeese",
+            "seed": 12,
+            "region": "South",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/m/mcneese.70.png",
+            "record": "28-5",
+            "conference": "Southland"
+          }
+        },
+        {
+          "kind": "team",
+          "team": {
+            "id": "troy",
+            "name": "Troy",
+            "seed": 13,
+            "region": "South",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/t/troy.70.png",
+            "record": "22-11",
+            "conference": "Sun Belt"
+          }
+        }
+      ]
+    },
+    {
+      "id": "south-11",
+      "region": "South",
+      "seeds": [
+        11
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "vcu",
+            "name": "VCU",
+            "seed": 11,
+            "region": "South",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/v/vcu.70.png",
+            "record": "27-7",
+            "conference": "Atlantic 10"
+          }
+        }
+      ]
+    },
+    {
+      "id": "south-10",
+      "region": "South",
+      "seeds": [
+        10
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "texas-am",
+            "name": "Texas A&M",
+            "seed": 10,
+            "region": "South",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/t/texas-am.70.png",
+            "record": "21-11",
+            "conference": "SEC"
+          }
+        }
+      ]
+    },
+    {
+      "id": "south-9",
+      "region": "South",
+      "seeds": [
+        9
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "iowa",
+            "name": "Iowa",
+            "seed": 9,
+            "region": "South",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/i/iowa.70.png",
+            "record": "21-12",
+            "conference": "Big Ten"
+          }
+        }
+      ]
+    },
+    {
+      "id": "south-8",
+      "region": "South",
+      "seeds": [
+        8
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "clemson",
+            "name": "Clemson",
+            "seed": 8,
+            "region": "South",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/c/clemson.70.png",
+            "record": "24-10",
+            "conference": "ACC"
+          }
+        }
+      ]
+    },
+    {
+      "id": "south-7",
+      "region": "South",
+      "seeds": [
+        7
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "st-marys-ca",
+            "name": "Saint Mary's",
+            "seed": 7,
+            "region": "South",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/s/st-marys-ca.70.png",
+            "record": "27-5",
+            "conference": "WCC"
+          }
+        }
+      ]
+    },
+    {
+      "id": "south-6",
+      "region": "South",
+      "seeds": [
+        6
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "north-carolina",
+            "name": "North Carolina",
+            "seed": 6,
+            "region": "South",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/n/north-carolina.70.png",
+            "record": "24-8",
+            "conference": "ACC"
+          }
+        }
+      ]
+    },
+    {
+      "id": "south-5",
+      "region": "South",
+      "seeds": [
+        5
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "vanderbilt",
+            "name": "Vanderbilt",
+            "seed": 5,
+            "region": "South",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/v/vanderbilt.70.png",
+            "record": "26-8",
+            "conference": "SEC"
+          }
+        }
+      ]
+    },
+    {
+      "id": "south-4",
+      "region": "South",
+      "seeds": [
+        4
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "nebraska",
+            "name": "Nebraska",
+            "seed": 4,
+            "region": "South",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/n/nebraska.70.png",
+            "record": "26-6",
+            "conference": "Big Ten"
+          }
+        }
+      ]
+    },
+    {
+      "id": "south-3",
+      "region": "South",
+      "seeds": [
+        3
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "illinois",
+            "name": "Illinois",
+            "seed": 3,
+            "region": "South",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/i/illinois.70.png",
+            "record": "24-8",
+            "conference": "Big Ten"
+          }
+        }
+      ]
+    },
+    {
+      "id": "south-2",
+      "region": "South",
+      "seeds": [
+        2
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "houston",
+            "name": "Houston",
+            "seed": 2,
+            "region": "South",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/h/houston.70.png",
+            "record": "28-6",
+            "conference": "Big 12"
+          }
+        }
+      ]
+    },
+    {
+      "id": "south-1",
+      "region": "South",
+      "seeds": [
+        1
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "florida",
+            "name": "Florida",
+            "seed": 1,
+            "region": "South",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/f/florida.70.png",
+            "record": "26-7",
+            "conference": "SEC"
+          }
+        }
+      ]
+    },
+    {
+      "id": "midwest-14-15-16",
+      "region": "Midwest",
+      "seeds": [
+        14,
+        15,
+        16
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "wright-st",
+            "name": "Wright St.",
+            "seed": 14,
+            "region": "Midwest",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/w/wright-st.70.png",
+            "record": "23-11",
+            "conference": "Horizon"
+          }
+        },
+        {
+          "kind": "team",
+          "team": {
+            "id": "tennessee-st",
+            "name": "Tennessee St.",
+            "seed": 15,
+            "region": "Midwest",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/t/tennessee-st.70.png",
+            "record": "23-9",
+            "conference": "OVC"
+          }
+        },
+        {
+          "kind": "playIn",
+          "seed": 16,
+          "teams": [
+            {
+              "id": "umbc",
+              "name": "UMBC",
+              "seed": 16,
+              "region": "Midwest",
+              "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/u/umbc.70.png",
+              "record": "24-8",
+              "conference": "America East"
+            },
+            {
+              "id": "howard",
+              "name": "Howard",
+              "seed": 16,
+              "region": "Midwest",
+              "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/h/howard.70.png",
+              "record": "23-10",
+              "conference": "MEAC"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "midwest-12-13",
+      "region": "Midwest",
+      "seeds": [
+        12,
+        13
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "akron",
+            "name": "Akron",
+            "seed": 12,
+            "region": "Midwest",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/a/akron.70.png",
+            "record": "29-5",
+            "conference": "MAC"
+          }
+        },
+        {
+          "kind": "team",
+          "team": {
+            "id": "hofstra",
+            "name": "Hofstra",
+            "seed": 13,
+            "region": "Midwest",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/h/hofstra.70.png",
+            "record": "24-10",
+            "conference": "CAA"
+          }
+        }
+      ]
+    },
+    {
+      "id": "midwest-11",
+      "region": "Midwest",
+      "seeds": [
+        11
+      ],
+      "entries": [
+        {
+          "kind": "playIn",
+          "seed": 11,
+          "teams": [
+            {
+              "id": "miami-oh",
+              "name": "Miami (Ohio)",
+              "seed": 11,
+              "region": "Midwest",
+              "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/m/miami-oh.70.png",
+              "record": "31-1",
+              "conference": "MAC"
+            },
+            {
+              "id": "smu",
+              "name": "SMU",
+              "seed": 11,
+              "region": "Midwest",
+              "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/s/smu.70.png",
+              "record": "20-13",
+              "conference": "ACC"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "midwest-10",
+      "region": "Midwest",
+      "seeds": [
+        10
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "santa-clara",
+            "name": "Santa Clara",
+            "seed": 10,
+            "region": "Midwest",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/s/santa-clara.70.png",
+            "record": "26-8",
+            "conference": "WCC"
+          }
+        }
+      ]
+    },
+    {
+      "id": "midwest-9",
+      "region": "Midwest",
+      "seeds": [
+        9
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "saint-louis",
+            "name": "Saint Louis",
+            "seed": 9,
+            "region": "Midwest",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/s/saint-louis.70.png",
+            "record": "28-5",
+            "conference": "Atlantic 10"
+          }
+        }
+      ]
+    },
+    {
+      "id": "midwest-8",
+      "region": "Midwest",
+      "seeds": [
+        8
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "georgia",
+            "name": "Georgia",
+            "seed": 8,
+            "region": "Midwest",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/g/georgia.70.png",
+            "record": "22-10",
+            "conference": "SEC"
+          }
+        }
+      ]
+    },
+    {
+      "id": "midwest-7",
+      "region": "Midwest",
+      "seeds": [
+        7
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "kentucky",
+            "name": "Kentucky",
+            "seed": 7,
+            "region": "Midwest",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/k/kentucky.70.png",
+            "record": "21-13",
+            "conference": "SEC"
+          }
+        }
+      ]
+    },
+    {
+      "id": "midwest-6",
+      "region": "Midwest",
+      "seeds": [
+        6
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "tennessee",
+            "name": "Tennessee",
+            "seed": 6,
+            "region": "Midwest",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/t/tennessee.70.png",
+            "record": "22-11",
+            "conference": "SEC"
+          }
+        }
+      ]
+    },
+    {
+      "id": "midwest-5",
+      "region": "Midwest",
+      "seeds": [
+        5
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "texas-tech",
+            "name": "Texas Tech",
+            "seed": 5,
+            "region": "Midwest",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/t/texas-tech.70.png",
+            "record": "22-10",
+            "conference": "Big 12"
+          }
+        }
+      ]
+    },
+    {
+      "id": "midwest-4",
+      "region": "Midwest",
+      "seeds": [
+        4
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "alabama",
+            "name": "Alabama",
+            "seed": 4,
+            "region": "Midwest",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/a/alabama.70.png",
+            "record": "23-9",
+            "conference": "SEC"
+          }
+        }
+      ]
+    },
+    {
+      "id": "midwest-3",
+      "region": "Midwest",
+      "seeds": [
+        3
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "virginia",
+            "name": "Virginia",
+            "seed": 3,
+            "region": "Midwest",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/v/virginia.70.png",
+            "record": "29-5",
+            "conference": "ACC"
+          }
+        }
+      ]
+    },
+    {
+      "id": "midwest-2",
+      "region": "Midwest",
+      "seeds": [
+        2
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "iowa-st",
+            "name": "Iowa St.",
+            "seed": 2,
+            "region": "Midwest",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/i/iowa-st.70.png",
+            "record": "27-7",
+            "conference": "Big 12"
+          }
+        }
+      ]
+    },
+    {
+      "id": "midwest-1",
+      "region": "Midwest",
+      "seeds": [
+        1
+      ],
+      "entries": [
+        {
+          "kind": "team",
+          "team": {
+            "id": "michigan",
+            "name": "Michigan",
+            "seed": 1,
+            "region": "Midwest",
+            "logoUrl": "https://www.ncaa.com/sites/default/files/images/logos/schools/m/michigan.70.png",
+            "record": "31-3",
+            "conference": "Big Ten"
+          }
+        }
+      ]
+    }
+  ]
+}

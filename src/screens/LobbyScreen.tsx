@@ -3,6 +3,7 @@ import type { OpenAuction, OpenView } from '../connection/connection'
 import { adminLink, auctionLink } from '../connection/links'
 import { Button, ErrorMessage, Field, Screen, Section, textInput } from './components/ui'
 import { LinkToCopy } from './components/LinkToCopy'
+import { LotList } from './components/LotList'
 
 export function LobbyScreen(props: { view: OpenView; auction: OpenAuction }) {
   const { auction: details, me } = props.view
@@ -55,6 +56,8 @@ export function LobbyScreen(props: { view: OpenView; auction: OpenAuction }) {
           You are in as <strong className="font-semibold text-slate-100">{me.player.name}</strong>.
         </p>
       )}
+
+      <LotList tournamentYear={details.tournamentYear} />
     </Screen>
   )
 }
