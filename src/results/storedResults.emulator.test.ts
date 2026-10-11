@@ -11,12 +11,13 @@ const NOON = Date.UTC(2026, 2, 19, 12)
 /** A device with its own clock and its own line to the feed, both in the test's hands. */
 function device(feedNow: SavedFeed | 'down' | 'not a bracket' = 'complete') {
   const { firestore } = startDevice()
-  const state = { feed: feedNow, time: NOON, fetches: 0 }
+  const state = { feed: feedNow, time: NOON, fetches: 0, askedForFresh: [] as boolean[] }
   const store = storedResults({
     firestore,
     now: () => state.time,
-    fetchFeed: async (year) => {
+    fetchFeed: async (year, fresh) => {
       state.fetches += 1
+      state.askedForFresh.push(fresh)
       if (year !== 2026) throw new Error(`Asked the feed for ${year}.`)
       if (state.feed === 'down') throw new Error('The feed is down.')
       if (state.feed === 'not a bracket') return 'Resource not found'
@@ -123,6 +124,15 @@ describe('a forced fetch', () => {
     expect(second.state.fetches).toBe(1)
     expect(loaded.results.teams['michigan'].roundsWon).toEqual([1, 2, 3, 4, 5, 6])
     expect(loaded).toMatchObject({ fetchedAt: NOON + 1 * MINUTE, ageMs: 0, fetchFailed: false })
+  })
+
+  it('asks for an answer that no cache in between has kept, which an ordinary fetch does not', async () => {
+    const only = device('complete')
+
+    await only.store.resultsFor(2026)
+    await only.store.resultsFor(2026, { force: true })
+
+    expect(only.state.askedForFresh).toEqual([false, true])
   })
 
   it('calls the feed every time', async () => {

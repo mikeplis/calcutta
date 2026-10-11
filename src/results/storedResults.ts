@@ -17,13 +17,11 @@
 
 import { doc, getDoc, setDoc, type Firestore } from 'firebase/firestore'
 import { bracketFor } from '../bracket/bracket'
+import { feedThroughRelay } from './relay'
 import { readFeed, resultsFrom, type DecidedGames, type Results } from './results'
 
 /** A stored copy younger than this is reused without calling the feed. */
 export const REUSE_FOR_MS = 10 * 60 * 1000
-
-/** Where the relay answers. Scripts and tests never use it; the app does. */
-const RELAY_PATH = '/api/bracket-feed'
 
 export interface YearResults {
   /**
@@ -46,7 +44,8 @@ export interface ResultsStore {
   /**
    * The results for a tournament year. The stored copy is reused if it is
    * younger than ten minutes, and otherwise the feed is fetched and stored.
-   * With `force` the feed is always fetched.
+   * With `force` the feed itself is always fetched: neither the stored copy
+   * nor any cache on the way to the feed answers in its place.
    *
    * It does not reject when the feed or the database cannot be reached. It
    * rejects only for a year the app ships no bracket for.
@@ -61,17 +60,13 @@ interface Stored {
   corrections?: DecidedGames
 }
 
-/** The feed's response for a year, through the relay. Rejects if the relay has no bracket to give. */
-export async function feedThroughRelay(year: number): Promise<unknown> {
-  const response = await fetch(`${RELAY_PATH}/${year}`)
-  if (!response.ok) throw new Error(`The relay answered ${response.status} for ${year}.`)
-  return response.json()
-}
-
 export function storedResults(device: {
   firestore: Firestore
-  /** Fetches the feed's response for a year. Tests set it. */
-  fetchFeed?: (year: number) => Promise<unknown>
+  /**
+   * Fetches the feed's response for a year. `fresh` is true when the answer
+   * must come from the feed itself and not from a cache. Tests set it.
+   */
+  fetchFeed?: (year: number, fresh: boolean) => Promise<unknown>
   /** The time now, in milliseconds since the epoch. Tests set it. */
   now?: () => number
 }): ResultsStore {
@@ -108,7 +103,7 @@ export function storedResults(device: {
 
     let fetched: Required<Omit<Stored, 'corrections'>>
     try {
-      const reading = readFeed(await fetchFeed(year), bracket)
+      const reading = readFeed(await fetchFeed(year, force), bracket)
       fetched = { fetchedAt: now(), games: reading.games, feedErrors: reading.errors }
     } catch {
       return resultsIn(copy, true)

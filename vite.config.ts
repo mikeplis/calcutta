@@ -16,7 +16,8 @@ export default defineConfig({
       '/api/bracket-feed': {
         target: 'https://ncaa-api.henrygd.me',
         changeOrigin: true,
-        rewrite: (path) => path.replace('/api/bracket-feed', '/brackets/basketball-men/d1'),
+        // The feed is not sent the `?fresh=` that Refresh adds for Hosting's cache.
+        rewrite: (path) => path.replace('/api/bracket-feed', '/brackets/basketball-men/d1').replace(/\?.*$/, ''),
       },
     },
   },
