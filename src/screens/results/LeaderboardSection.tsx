@@ -1,11 +1,13 @@
 import { namesOf } from '../../bracket/bracket'
 import type { RankedPlayer, TeamProgress, TeamStatus } from '../../leaderboard/leaderboard'
 import { Button, Section } from '../components/ui'
+import { problemsInWords } from './problems'
 import type { ResultsOnScreen } from './useResults'
 
 /**
  * The leaderboard: players ranked by points, each opening to show their teams.
- * Above it, how old the results are and a Refresh button.
+ * Above it, how old the results are, a Refresh button, and any problems the
+ * results had.
  */
 export function LeaderboardSection(props: { players: RankedPlayer[]; results: ResultsOnScreen }) {
   return (
@@ -39,15 +41,24 @@ export function LeaderboardSection(props: { players: RankedPlayer[]; results: Re
 
 function ResultsAge(props: { results: ResultsOnScreen }) {
   const { latest, now, refreshing, refresh } = props.results
+  const problems = problemsInWords(latest?.results.errors ?? [])
   return (
-    <div className="flex items-center justify-between gap-3">
-      <p className={`text-sm ${latest?.fetchFailed ? 'text-amber-300' : 'text-slate-400'}`} role="status">
-        {ageInWords(latest, now)}
-      </p>
-      <Button quiet busy={refreshing} busyLabel="Fetching…" onClick={refresh} className="shrink-0 px-3 py-2 text-sm">
-        Refresh
-      </Button>
-    </div>
+    <>
+      <div className="flex items-center justify-between gap-3">
+        <p className={`text-sm ${latest?.fetchFailed ? 'text-amber-300' : 'text-slate-400'}`} role="status">
+          {ageInWords(latest, now)}
+        </p>
+        <Button quiet busy={refreshing} busyLabel="Fetching…" onClick={refresh} className="shrink-0 px-3 py-2 text-sm">
+          Refresh
+        </Button>
+      </div>
+      {/* A report for whoever looks after the app. The README says how a developer corrects a game. */}
+      {problems !== null && (
+        <p role="status" className="text-sm break-words text-amber-300">
+          {problems}
+        </p>
+      )}
+    </>
   )
 }
 

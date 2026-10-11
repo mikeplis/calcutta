@@ -29,15 +29,25 @@ export function useResults(year: number): ResultsOnScreen {
   const [now, setNow] = useState(() => Date.now())
   const [refreshing, setRefreshing] = useState(false)
 
+  const show = useCallback(
+    (latest: YearResults) => {
+      // The page reports these in a line. The console keeps them for a developer.
+      if (latest.results.errors.length > 0) {
+        console.warn(`The ${year} tournament results had problems:`, latest.results.errors)
+      }
+      setAnswer({ year, latest })
+      setNow(Date.now())
+    },
+    [year],
+  )
+
   useEffect(() => {
     let closed = false
     const ask = () => {
       results
         .resultsFor(year)
         .then((latest) => {
-          if (closed) return
-          setAnswer({ year, latest })
-          setNow(Date.now())
+          if (!closed) show(latest)
         })
         // It rejects only for a year with no bracket, and then there is no leaderboard to draw.
         .catch(() => {})
@@ -50,19 +60,16 @@ export function useResults(year: number): ResultsOnScreen {
       clearInterval(checking)
       clearInterval(ticking)
     }
-  }, [year])
+  }, [year, show])
 
   const refresh = useCallback(() => {
     setRefreshing(true)
     results
       .resultsFor(year, { force: true })
-      .then((latest) => {
-        setAnswer({ year, latest })
-        setNow(Date.now())
-      })
+      .then(show)
       .catch(() => {})
       .finally(() => setRefreshing(false))
-  }, [year])
+  }, [year, show])
 
   // An answer for another year is never drawn as this year's.
   return { latest: answer?.year === year ? answer.latest : null, now, refreshing, refresh }
