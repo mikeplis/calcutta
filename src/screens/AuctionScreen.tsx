@@ -49,7 +49,7 @@ export function AuctionScreen(props: { auctionId: string; adminKey: string | nul
           return <AuctionPage view={view} auction={auction} />
         case 'complete':
           // Nobody is asked who they are here: the outcome is for any visitor.
-          return <AuctionCompleteScreen view={view} />
+          return <AuctionCompleteScreen view={view} auction={auction} />
       }
   }
 }

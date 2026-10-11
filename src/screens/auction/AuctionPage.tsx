@@ -1,5 +1,6 @@
 import { bracketFor } from '../../bracket/bracket'
 import type { OpenAuction, OpenView } from '../../connection/connection'
+import { ActionHistory } from './ActionHistory'
 import { BiddingStatus } from './BiddingStatus'
 import { CurrentLot } from './CurrentLot'
 import { DeviceIdentity } from './DeviceIdentity'
@@ -7,6 +8,8 @@ import { PlayerList } from './PlayerList'
 import { SaleMoment } from './SaleMoment'
 import { SoldLots } from './SoldLots'
 import { TurnControls } from './TurnControls'
+import { UndoControl } from './UndoControl'
+import { UndoNotice } from './UndoNotice'
 import { useSaleMoment } from './useSaleMoment'
 import { useTurnSound } from './turnSound'
 
@@ -42,6 +45,7 @@ export function AuctionPage(props: { view: OpenView; auction: OpenAuction }) {
           </p>
         )}
       </header>
+      <UndoNotice details={details} />
       {sale !== null ? (
         // A sale holds the page for a moment. The next lot and its controls wait behind it.
         <SaleMoment tournamentYear={details.tournamentYear} sale={sale} players={details.players} />
@@ -56,8 +60,10 @@ export function AuctionPage(props: { view: OpenView; auction: OpenAuction }) {
           <TurnControls auction={props.auction} players={details.players} bidding={bidding} me={me} />
         </>
       )}
+      <UndoControl auction={props.auction} details={details} me={me} />
       <PlayerList tournamentYear={details.tournamentYear} players={details.players} bidding={bidding} me={me} />
       <SoldLots tournamentYear={details.tournamentYear} sold={details.sold} players={details.players} me={me} />
+      <ActionHistory auction={details} />
       <DeviceIdentity auction={props.auction} players={details.players} me={me} />
     </main>
   )
