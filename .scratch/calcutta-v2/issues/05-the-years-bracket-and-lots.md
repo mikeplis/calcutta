@@ -4,13 +4,13 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The script produces a bracket for a given tournament year from the public NCAA feed and ships it with the app.
-- [ ] Each team has a fixed ID, name, seed, region, logo, record and conference. No KenPom data and no historical odds.
-- [ ] Lots are in this order within each region: the 14, 15 and 16 seed bundle, then the 12 and 13 seed bundle, then seeds 11 down to 1. That gives 13 lots per region and 52 in total.
-- [ ] A play-in slot is one entry holding both teams, placed where its seed sits.
-- [ ] An auction uses the bracket for the tournament year recorded when it was created.
-- [ ] The lobby shows the lots in selling order with their teams.
-- [ ] The 2026 bracket is included so there is real data to build against until the 2027 bracket exists.
-- [ ] Tests check the lot count, the order, the bundles and the play-in slots for the included bracket.
+- [x] The script produces a bracket for a given tournament year from the public NCAA feed and ships it with the app.
+- [x] Each team has a fixed ID, name, seed, region, logo, record and conference. No KenPom data and no historical odds.
+- [x] Lots are in this order within each region: the 14, 15 and 16 seed bundle, then the 12 and 13 seed bundle, then seeds 11 down to 1. That gives 13 lots per region and 52 in total.
+- [x] A play-in slot is one entry holding both teams, placed where its seed sits.
+- [x] An auction uses the bracket for the tournament year recorded when it was created.
+- [x] The lobby shows the lots in selling order with their teams.
+- [x] The 2026 bracket is included so there is real data to build against until the 2027 bracket exists.
+- [x] Tests check the lot count, the order, the bundles and the play-in slots for the included bracket.

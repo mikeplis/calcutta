@@ -4,17 +4,17 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] An auction is stored as one document holding its ordered list of actions, per ADR 0001. No computed state is stored.
-- [ ] Creating an auction needs no sign-in and records its name, starting balance and tournament year. The default balance is $100.
-- [ ] The creator sees the auction link with a copy button, and the admin link with a note to save it and keep it private.
-- [ ] The creating device is the admin for that auction.
-- [ ] A visitor to the auction link sees a form to join by typing a name.
-- [ ] A name already in use in that lobby is refused with a message.
-- [ ] The lobby lists the players in the order they joined, which is the rotation, and updates on every device as players join.
-- [ ] The admin can join as a player through the same form, and can leave it unused.
-- [ ] Two auctions created separately share nothing.
-- [ ] Rules tests cover created and joined actions, including the duplicate name refusal.
-- [ ] Emulator tests cover one device creating an auction, a second opening the link and joining, and both seeing the same lobby.
-- [ ] The screens reach the auction only through the auction connection module.
+- [x] An auction is stored as one document holding its ordered list of actions, per ADR 0001. No computed state is stored.
+- [x] Creating an auction needs no sign-in and records its name, starting balance and tournament year. The default balance is $100.
+- [x] The creator sees the auction link with a copy button, and the admin link with a note to save it and keep it private.
+- [x] The creating device is the admin for that auction.
+- [x] A visitor to the auction link sees a form to join by typing a name.
+- [x] A name already in use in that lobby is refused with a message.
+- [x] The lobby lists the players in the order they joined, which is the rotation, and updates on every device as players join.
+- [x] The admin can join as a player through the same form, and can leave it unused.
+- [x] Two auctions created separately share nothing.
+- [x] Rules tests cover created and joined actions, including the duplicate name refusal.
+- [x] Emulator tests cover one device creating an auction, a second opening the link and joining, and both seeing the same lobby.
+- [x] The screens reach the auction only through the auction connection module.

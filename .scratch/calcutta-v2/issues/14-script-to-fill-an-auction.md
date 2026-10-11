@@ -4,10 +4,10 @@
 
 **Blocked by:** 07
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The command takes a number of players and a tournament year and prints the auction link and admin link.
-- [ ] It builds the auction by submitting ordinary actions, so the result is a legal auction by the rules module.
-- [ ] It works against the emulator and against the deployed project, and says which one it is writing to.
-- [ ] Nothing in the app's screens refers to it.
-- [ ] The README says how to run it.
+- [x] The command takes a number of players and a tournament year and prints the auction link and admin link.
+- [x] It builds the auction by submitting ordinary actions, so the result is a legal auction by the rules module.
+- [x] It works against the emulator and against the deployed project, and says which one it is writing to.
+- [x] Nothing in the app's screens refers to it.
+- [x] The README says how to run it.
