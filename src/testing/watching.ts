@@ -18,6 +18,21 @@ export function seenOn(auction: OpenAuction, isWhatWeWant: (view: AuctionView) =
   })
 }
 
+/**
+ * Leaves the auction open on its device, as a screen does, and gives what it
+ * shows once `isWhatWeWant` is true of it. The device goes on looking after
+ * that, so what it sends next is sent for the auction it has seen. `auctionOn`
+ * is one look, and leaves the device looking at nothing.
+ */
+export async function openOn(
+  auction: OpenAuction,
+  isWhatWeWant: (view: OpenView) => boolean = () => true,
+): Promise<OpenView> {
+  // Never stopped: `shutDownDevices` closes the device's connection after the test.
+  auction.subscribe(() => {})
+  return auctionOn(auction, isWhatWeWant)
+}
+
 /** The auction on its device once it has loaded and, if asked, once `isWhatWeWant` is true of it. */
 export async function auctionOn(
   auction: OpenAuction,

@@ -68,6 +68,13 @@ export interface OpenAuction {
    * moment. Adding a player, removing one, Start and undo are refused on a
    * device that is not the admin. A bid or pass is refused unless it is for the
    * player this device is, or is marked `byAdmin` on an admin device.
+   *
+   * A bid, a pass and an undo are meant for the auction the device was
+   * showing when it was sent. While the device is subscribed, one of those is
+   * refused if anything has been added to the auction since, even where the
+   * rules would still allow it: a second Undo for one mistake, or a bid that
+   * would now open the next lot. A device that is not subscribed is showing
+   * nothing, and what it sends is judged by the rules alone.
    */
   submit(action: SubmittedAction): Promise<Submitted>
   /**
@@ -121,6 +128,15 @@ const ADMIN_ONLY: ReadonlySet<Action['type']> = new Set(['added', 'removed', 'st
 const NOT_THE_ADMIN = 'Only the admin can do that.'
 
 const UNREACHABLE = 'Could not reach the auction. Check your connection and try again.'
+
+const MOVED_ON = 'The auction moved on before that reached it. Look at where it stands now.'
+
+/**
+ * The actions that are meant for the auction exactly as the device saw it.
+ * The lobby's are not among them: several players join at the same moment,
+ * and each join stands whatever the others did.
+ */
+const FOR_THE_AUCTION_AS_SEEN: ReadonlySet<Action['type']> = new Set(['bid', 'passed', 'undone'])
 
 export function connectDevice(device: {
   firestore: Firestore
@@ -204,6 +220,10 @@ export function connectDevice(device: {
     const listeners = new Set<() => void>()
     const loading: AuctionView = { status: 'loading' }
     let view: AuctionView = loading
+    /**
+     * The list this device is showing, which is the longest it has received
+     * or written while subscribed. Null while it is showing nothing.
+     */
     let actions: Action[] | null = null
     /** The admin key made with the auction, once the auction has been read. */
     let trueAdminKey: string | null = null
@@ -248,8 +268,11 @@ export function connectDevice(device: {
             actions = null
             show({ status: 'missing' })
           } else {
-            actions = stored.actions
             trueAdminKey = stored.adminKey
+            // The list only grows, so a shorter one is news from before this
+            // device's own last write, arriving late.
+            if (actions !== null && stored.actions.length < actions.length) return
+            actions = stored.actions
             showAuction()
           }
         },
@@ -272,14 +295,20 @@ export function connectDevice(device: {
 
     /** Adds `action` if it is legal, and gives back the list it produced. */
     async function add(action: SubmittedAction): Promise<{ ok: true; actions: Action[] } | { ok: false; reason: string }> {
+      // How long the list was when the device sent this. A position in the
+      // list is not about the device, and it is not stored (ADR 0002).
+      const seen = FOR_THE_AUCTION_AS_SEEN.has(action.type) ? (actions?.length ?? null) : null
+      let added: { ok: true; actions: Action[] } | { ok: false; reason: string }
       try {
         // Firestore reruns this if another device wrote in between, so the
         // action is always judged against the list it will be added to.
-        return await runTransaction(firestore, async (transaction) => {
+        added = await runTransaction(firestore, async (transaction) => {
           const stored = (await transaction.get(reference)).data() as StoredAuction | undefined
           const before = stored?.actions ?? []
+          // The rules go first: their reason says more than "it moved on".
           const verdict = judge(before, action, lotsSoldIn(before))
           if (!verdict.legal) return { ok: false as const, reason: verdict.reason }
+          if (seen !== null && before.length !== seen) return { ok: false as const, reason: MOVED_ON }
           const after = [...before, action]
           transaction.update(reference, { actions: after })
           return { ok: true as const, actions: after }
@@ -288,6 +317,13 @@ export function connectDevice(device: {
         console.error(error)
         return { ok: false, reason: UNREACHABLE }
       }
+      // The device has now seen its own change, without waiting to be sent it,
+      // so the next thing it sends is not refused for it.
+      if (added.ok && actions !== null && added.actions.length > actions.length) {
+        actions = added.actions
+        showAuction()
+      }
+      return added
     }
 
     async function submit(action: SubmittedAction): Promise<Submitted> {
