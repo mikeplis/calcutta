@@ -4,7 +4,17 @@
 // This is the outcome of the selling only. Points and the leaderboard come
 // from the tournament and are another module's business.
 
-import type { Auction } from './auction'
+import type { Auction, Player } from './auction'
+
+/** The player who owns a lot, as far as naming them goes. */
+export interface Owner {
+  id: string
+  name: string
+}
+
+export function ownerFrom(player: Player): Owner {
+  return { id: player.id, name: player.name }
+}
 
 /** One lot as the auction left it. */
 export interface LotOutcome {
@@ -13,7 +23,7 @@ export interface LotOutcome {
    * The player who owns the lot. Null if it never sold, which happens only
    * when every player ran out of money before the last lot.
    */
-  owner: { id: string; name: string } | null
+  owner: Owner | null
   /** What the owner paid. Null if the lot never sold. */
   price: number | null
 }
@@ -44,7 +54,7 @@ export function auctionOutcome(auction: Auction, lots: readonly string[]): Aucti
       const sale = auction.sold.find((sold) => sold.lotId === lotId)
       const owner = auction.players.find((player) => player.id === sale?.playerId)
       if (sale === undefined || owner === undefined) return { lotId, owner: null, price: null }
-      return { lotId, owner: { id: owner.id, name: owner.name }, price: sale.price }
+      return { lotId, owner: ownerFrom(owner), price: sale.price }
     }),
     players: auction.players.map((player) => ({
       id: player.id,

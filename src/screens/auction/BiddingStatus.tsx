@@ -1,5 +1,6 @@
 import type { Me } from '../../connection/connection'
 import type { Bidding, Player } from '../../rules/auction'
+import { nameOf } from './names'
 
 const label = 'text-xs tracking-wide text-slate-400 uppercase'
 
@@ -9,9 +10,8 @@ const label = 'text-xs tracking-wide text-slate-400 uppercase'
  */
 export function BiddingStatus(props: { players: Player[]; bidding: Bidding; me: Me }) {
   const { bidding, me } = props
-  const nameOf = (playerId: string) => props.players.find((player) => player.id === playerId)?.name ?? 'Someone'
   const myTurn = me.player?.id === bidding.turnPlayerId
-  const turnName = nameOf(bidding.turnPlayerId)
+  const turnName = nameOf(props.players, bidding.turnPlayerId)
 
   return (
     <dl className="flex items-end justify-between gap-4">
@@ -24,7 +24,7 @@ export function BiddingStatus(props: { players: Player[]; bidding: Bidding; me: 
             <>
               <span className="text-2xl leading-none font-semibold tabular-nums">${bidding.highBid.amount}</span>{' '}
               <span className="text-slate-300">
-                {bidding.highBid.playerId === me.player?.id ? 'You' : nameOf(bidding.highBid.playerId)}
+                {bidding.highBid.playerId === me.player?.id ? 'You' : nameOf(props.players, bidding.highBid.playerId)}
               </span>
             </>
           )}

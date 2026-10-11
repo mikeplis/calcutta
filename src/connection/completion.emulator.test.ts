@@ -1,37 +1,20 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { bracketFor } from '../bracket/bracket'
 import { shutDownDevices, startDevice } from '../testing/devices'
+import { auctionWithDadAndMike } from '../testing/auctions'
+import { LOTS_2026 } from '../testing/lots'
 import { auctionOn } from '../testing/watching'
 import { connectDevice, type OpenView } from './connection'
 
 afterEach(shutDownDevices)
 
-const lots2026 = bracketFor(2026)?.lots.map((lot) => lot.id) ?? []
-
 const isComplete = (view: OpenView) => view.auction.stage === 'complete'
-
-/** A started auction of the 2026 lots with Dad then Mike in the rotation, each on a device of their own. */
-async function auctionWithDadAndMike(startingBalance: number) {
-  const admin = connectDevice(startDevice())
-  const created = await admin.createAuction({ name: 'Plis family', startingBalance, tournamentYear: 2026 })
-  if (!created.ok) throw new Error(created.reason)
-  const { auctionId } = created
-  const onAdminDevice = admin.openAuction(auctionId)
-  const onDadsDevice = connectDevice(startDevice()).openAuction(auctionId)
-  const onMikesDevice = connectDevice(startDevice()).openAuction(auctionId)
-  await onDadsDevice.join('Dad')
-  await onMikesDevice.join('Mike')
-  await onAdminDevice.submit({ type: 'started' })
-  const [dad, mike] = (await auctionOn(onAdminDevice, (view) => view.auction.stage === 'bidding')).auction.players
-  return { auctionId, onAdminDevice, onDadsDevice, onMikesDevice, dad, mike }
-}
 
 describe('the last lot selling', () => {
   it('moves every device to the complete auction, with every lot sold', async () => {
     const { onAdminDevice, onDadsDevice, onMikesDevice, dad, mike } = await auctionWithDadAndMike(100)
 
     // Dad opens every lot for $1 and Mike lets him have it.
-    for (const lotId of lots2026) {
+    for (const lotId of LOTS_2026) {
       // Until the last pass, every device is still on the auction page.
       const before = await auctionOn(onMikesDevice, (view) => view.auction.bidding?.lotId === lotId)
       expect(before.auction.stage).toBe('bidding')
@@ -43,9 +26,9 @@ describe('the last lot selling', () => {
 
     const seenByAdmin = await auctionOn(onAdminDevice, isComplete)
     expect(seenByAdmin.auction.bidding).toBeNull()
-    expect(seenByAdmin.auction.sold.map((sold) => sold.lotId)).toEqual(lots2026)
+    expect(seenByAdmin.auction.sold.map((sold) => sold.lotId)).toEqual(LOTS_2026)
     expect(seenByAdmin.auction.players.map((player) => [player.name, player.balance, player.lots.length])).toEqual([
-      ['Dad', 100 - lots2026.length, lots2026.length],
+      ['Dad', 100 - LOTS_2026.length, LOTS_2026.length],
       ['Mike', 100, 0],
     ])
     for (const device of [onDadsDevice, onMikesDevice]) {
@@ -73,8 +56,8 @@ describe('a complete auction that ran out of money before it ran out of lots', (
     for (const device of [onAdminDevice, onDadsDevice, onMikesDevice]) {
       const seen = await auctionOn(device, isComplete)
       expect(seen.auction.sold).toEqual([
-        { lotId: lots2026[0], playerId: dad.id, price: 1 },
-        { lotId: lots2026[1], playerId: mike.id, price: 1 },
+        { lotId: LOTS_2026[0], playerId: dad.id, price: 1 },
+        { lotId: LOTS_2026[1], playerId: mike.id, price: 1 },
       ])
     }
   })

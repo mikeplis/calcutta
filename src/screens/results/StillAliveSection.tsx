@@ -22,14 +22,14 @@ export function StillAliveSection(props: { stillAlive: Leaderboard['stillAlive']
       )}
       {champion === null && (
         <ul className="flex flex-col divide-y divide-slate-800 text-sm">
-          {stillAlive.map((standing) => (
-            <li key={standing.teams[0].id} className="flex items-baseline gap-2 py-2">
-              <span className="w-5 shrink-0 text-right text-slate-400 tabular-nums">{standing.seed}</span>
+          {stillAlive.map((team) => (
+            <li key={team.teams[0].id} className="flex items-baseline gap-2 py-2">
+              <span className="w-5 shrink-0 text-right text-slate-400 tabular-nums">{team.seed}</span>
               <span className="min-w-0 flex-1 break-words">
-                <TeamName standing={standing} />
+                <TeamName team={team} />
               </span>
-              <span className={`max-w-[45%] text-right break-words ${standing.owner === null ? 'text-slate-500' : ''}`}>
-                {standing.owner?.name ?? 'Unsold'}
+              <span className={`max-w-[45%] text-right break-words ${team.owner === null ? 'text-slate-500' : ''}`}>
+                {team.owner?.name ?? 'Unsold'}
               </span>
             </li>
           ))}

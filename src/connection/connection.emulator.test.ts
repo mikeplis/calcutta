@@ -1,21 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { shutDownDevices, startDevice } from '../testing/devices'
+import { createdAuction, names, PLIS_FAMILY } from '../testing/auctions'
 import { auctionOn, seenOn } from '../testing/watching'
 import { connectDevice } from './connection'
 
 afterEach(shutDownDevices)
-
-const details = { name: 'Plis family', startingBalance: 100, tournamentYear: 2026 }
-
-async function createdAuction(connection = connectDevice(startDevice()), auctionDetails = details) {
-  const result = await connection.createAuction(auctionDetails)
-  if (!result.ok) throw new Error(result.reason)
-  return { connection, auctionId: result.auctionId, adminKey: result.adminKey }
-}
-
-function names(view: { auction: { players: { name: string }[] } }): string[] {
-  return view.auction.players.map((player) => player.name)
-}
 
 describe('creating an auction', () => {
   it('lets a second device open the link and see the empty lobby', async () => {
@@ -57,16 +46,16 @@ describe('creating an auction', () => {
   it('is refused, with the reason, when the auction has no name', async () => {
     const connection = connectDevice(startDevice())
 
-    expect(await connection.createAuction({ ...details, name: '' })).toEqual({
+    expect(await connection.createAuction({ ...PLIS_FAMILY, name: '' })).toEqual({
       ok: false,
       reason: 'Give the auction a name.',
     })
   })
 
   it('gives every auction its own link and its own admin key', async () => {
-    const connection = connectDevice(startDevice())
-    const first = await createdAuction(connection)
-    const second = await createdAuction(connection)
+    const device = startDevice()
+    const first = await createdAuction(device)
+    const second = await createdAuction(device)
 
     expect(second.auctionId).not.toBe(first.auctionId)
     expect(second.adminKey).not.toBe(first.adminKey)
@@ -207,7 +196,7 @@ describe('joining the lobby', () => {
 describe('two auctions created separately', () => {
   it('share no players, and a device is a player or admin only where it joined or created', async () => {
     const family = await createdAuction()
-    const work = await createdAuction(connectDevice(startDevice()), {
+    const work = await createdAuction(startDevice(), {
       name: 'Work friends',
       startingBalance: 250,
       tournamentYear: 2026,

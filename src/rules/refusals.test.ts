@@ -49,7 +49,7 @@ describe('an action that is not allowed', () => {
     expect(judge(dadHolds5, pass('Sue'), LOTS)).toEqual(refused("It is Mike's turn, not Sue's."))
   })
 
-  it('is the high bidder raising their own bid or passing', () => {
+  it('is the holder of the high bid bidding over themselves or passing', () => {
     expect(judge(dadHolds5, bid('Dad', 6), LOTS)).toEqual(refused("It is Mike's turn, not Dad's."))
     expect(judge(dadHolds5, pass('Dad'), LOTS)).toEqual(refused("It is Mike's turn, not Dad's."))
   })
@@ -130,8 +130,8 @@ describe('an action that is not allowed changes nothing when it is in the list',
     it.each<[string, Action]>([
       ['a bid out of turn', bid('Sue', 6)],
       ['a pass out of turn', pass('Sue')],
-      ['a bid by the high bidder', bid('Dad', 50)],
-      ['a pass by the high bidder', pass('Dad')],
+      ['a bid by the holder of the high bid', bid('Dad', 50)],
+      ['a pass by the holder of the high bid', pass('Dad')],
       ['a bid below the minimum', bid('Mike', 5)],
       ['a bid of nothing', bid('Mike', 0)],
       ['a bid that is not whole dollars', bid('Mike', 6.5)],

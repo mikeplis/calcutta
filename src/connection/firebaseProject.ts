@@ -13,3 +13,14 @@ export const firebaseConfig = {
 
 /** The project a local Firestore emulator is used under. The `demo-` prefix keeps it off the network. */
 export const EMULATOR_PROJECT_ID = 'demo-calcutta'
+
+/**
+ * The host and port in an emulator address such as `127.0.0.1:8080`, or null
+ * if it is not a host and a port.
+ */
+export function emulatorAt(address: string): { host: string; port: number } | null {
+  const separator = address.lastIndexOf(':')
+  const port = Number(address.slice(separator + 1))
+  if (separator < 1 || !Number.isInteger(port) || port < 1 || port > 65535) return null
+  return { host: address.slice(0, separator), port }
+}

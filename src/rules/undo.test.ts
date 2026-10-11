@@ -37,7 +37,7 @@ describe('undo during opening', () => {
 })
 
 describe('undo once a lot has a bid', () => {
-  it('takes back a raise, so the earlier high bid stands and the turn returns', () => {
+  it('takes back a later bid, so the earlier high bid stands and the turn returns', () => {
     expect(after([...table(3), bid('Dad', 5), bid('Mike', 6), undo])).toMatchObject({
       lot: 'east-14-15-16',
       highBid: 'Dad $5',

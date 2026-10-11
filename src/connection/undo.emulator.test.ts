@@ -1,37 +1,19 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { bracketFor } from '../bracket/bracket'
 import { shutDownDevices, startDevice } from '../testing/devices'
+import { auctionWithDadAndMike as startedAuction } from '../testing/auctions'
+import { LOTS_2026 } from '../testing/lots'
 import { auctionOn } from '../testing/watching'
 import { connectDevice, type OpenView } from './connection'
 
 afterEach(shutDownDevices)
 
-const lots2026 = bracketFor(2026)?.lots.map((lot) => lot.id) ?? []
-
-/**
- * A started auction with Dad then Mike in the rotation, each on a device of
- * their own, a spectator's device, and the device the admin created it on.
- */
+/** The started auction with Dad and Mike, and a spectator's device as well. */
 async function auctionWithDadAndMike(startingBalance = 100) {
-  const adminDevice = startDevice()
-  const created = await connectDevice(adminDevice).createAuction({
-    name: 'Plis family',
-    startingBalance,
-    tournamentYear: 2026,
-  })
-  if (!created.ok) throw new Error(created.reason)
-  const { auctionId, adminKey } = created
-  const onAdminDevice = connectDevice(adminDevice).openAuction(auctionId)
-  const onDadsDevice = connectDevice(startDevice()).openAuction(auctionId)
-  const onMikesDevice = connectDevice(startDevice()).openAuction(auctionId)
-  const onSpectatorsDevice = connectDevice(startDevice()).openAuction(auctionId)
-  await onDadsDevice.join('Dad')
-  await onMikesDevice.join('Mike')
-  await onAdminDevice.submit({ type: 'started' })
-  const [dad, mike] = (await auctionOn(onAdminDevice, (view) => view.auction.stage === 'bidding')).auction.players
+  const table = await startedAuction(startingBalance)
+  const onSpectatorsDevice = connectDevice(startDevice()).openAuction(table.auctionId)
   await auctionOn(onSpectatorsDevice)
   onSpectatorsDevice.watch()
-  return { auctionId, adminKey, adminDevice, onAdminDevice, onDadsDevice, onMikesDevice, onSpectatorsDevice, dad, mike }
+  return { ...table, onSpectatorsDevice }
 }
 
 /** True of a device that has seen an undo of a bid of `amount`. */
@@ -61,17 +43,17 @@ describe('undo from a second device that opened the admin link', () => {
     )
     for (const { auction } of seen) {
       expect(auction.bidding).toMatchObject({
-        lotId: lots2026[0],
+        lotId: LOTS_2026[0],
         highBid: { playerId: dad.id, amount: 5 },
         turnPlayerId: mike.id,
         minimumBid: 6,
       })
       expect(auction.history).toEqual([
-        { type: 'bid', lotId: lots2026[0], playerId: dad.id, amount: 5, byAdmin: false },
+        { type: 'bid', lotId: LOTS_2026[0], playerId: dad.id, amount: 5, byAdmin: false },
       ])
       // The notice every device shows: what the admin undid.
       expect(auction.lastUndone).toEqual({
-        action: { type: 'bid', lotId: lots2026[0], playerId: mike.id, amount: 50, byAdmin: false },
+        action: { type: 'bid', lotId: LOTS_2026[0], playerId: mike.id, amount: 50, byAdmin: false },
         sale: null,
       })
     }
@@ -117,11 +99,11 @@ describe('undo from a second device that opened the admin link', () => {
       const seen = await auctionOn(device, undidPass)
       expect(seen.auction.sold).toEqual([])
       expect(seen.auction.bidding).toMatchObject({
-        lotId: lots2026[0],
+        lotId: LOTS_2026[0],
         highBid: { playerId: dad.id, amount: 5 },
         turnPlayerId: mike.id,
       })
-      expect(seen.auction.lastUndone?.sale).toEqual({ lotId: lots2026[0], playerId: dad.id, price: 5 })
+      expect(seen.auction.lastUndone?.sale).toEqual({ lotId: LOTS_2026[0], playerId: dad.id, price: 5 })
     }
     expect((await auctionOn(onDadsDevice, undidPass)).me.player).toMatchObject({ name: 'Dad', balance: 100, lots: [] })
     expect((await auctionOn(onMikesDevice, undidPass)).me.player).toMatchObject({ name: 'Mike', balance: 100 })
@@ -160,7 +142,7 @@ describe('undo after the admin reloads', () => {
     expect(await onAdminDevice.submit({ type: 'undone' })).toEqual(nothingToUndo)
     // The auction is still started, with its players, at the first lot.
     const seen = await auctionOn(onAdminDevice, undidPass)
-    expect(seen.auction).toMatchObject({ stage: 'bidding', bidding: { lotId: lots2026[0], turnPlayerId: dad.id } })
+    expect(seen.auction).toMatchObject({ stage: 'bidding', bidding: { lotId: LOTS_2026[0], turnPlayerId: dad.id } })
     expect(seen.auction.players.map((player) => player.name)).toEqual(['Dad', 'Mike'])
   })
 })
@@ -179,8 +161,8 @@ describe('undo of the sale that completed the auction', () => {
       const seen = await auctionOn(device, undidBidOf(1))
       expect(seen.auction).toMatchObject({
         stage: 'bidding',
-        bidding: { lotId: lots2026[1], highBid: null, turnPlayerId: mike.id },
-        sold: [{ lotId: lots2026[0], playerId: dad.id, price: 1 }],
+        bidding: { lotId: LOTS_2026[1], highBid: null, turnPlayerId: mike.id },
+        sold: [{ lotId: LOTS_2026[0], playerId: dad.id, price: 1 }],
       })
     }
     expect((await auctionOn(onMikesDevice, undidBidOf(1))).me.player).toMatchObject({ name: 'Mike', balance: 1 })
@@ -197,7 +179,7 @@ describe('undo on a device that is not the admin', () => {
     expect(await onDadsDevice.submit({ type: 'undone' })).toEqual(notTheAdmin)
     expect(await onSpectatorsDevice.submit({ type: 'undone' })).toEqual(notTheAdmin)
 
-    // Mike's raise is checked against Dad's bid, which still stands.
+    // Mike's bid is checked against Dad's bid, which still stands.
     expect(await onMikesDevice.submit({ type: 'bid', playerId: mike.id, amount: 5, byAdmin: false })).toEqual({
       ok: false,
       reason: 'The minimum bid is $6.',

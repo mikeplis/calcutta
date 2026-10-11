@@ -24,7 +24,7 @@ import { deleteApp, initializeApp } from 'firebase/app'
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore'
 import { createServer } from 'vite'
 import { blankMemory } from '../src/connection/deviceMemory.ts'
-import { EMULATOR_PROJECT_ID, firebaseConfig } from '../src/connection/firebaseProject.ts'
+import { EMULATOR_PROJECT_ID, emulatorAt, firebaseConfig } from '../src/connection/firebaseProject.ts'
 import { adminLink, auctionLink } from '../src/connection/links.ts'
 
 const USAGE = `Usage: npm run fill-auction -- <players> <year> (--emulator <host:port> | --real-project) [options]
@@ -105,12 +105,9 @@ if (!realProject && emulatorAddress === undefined) {
 const app = initializeApp(realProject ? firebaseConfig : { projectId: EMULATOR_PROJECT_ID }, 'fill-auction')
 const firestore = getFirestore(app)
 if (emulatorAddress !== undefined) {
-  const separator = emulatorAddress.lastIndexOf(':')
-  const host = emulatorAddress.slice(0, separator)
-  const port = Number(emulatorAddress.slice(separator + 1))
-  if (separator < 1 || !Number.isInteger(port) || port < 1 || port > 65535) {
-    stop(`The emulator address must be host:port, not "${emulatorAddress}".`)
-  }
+  const address = emulatorAt(emulatorAddress)
+  if (address === null) stop(`The emulator address must be host:port, not "${emulatorAddress}".`)
+  const { host, port } = address
   if (!(await isListening(host, port))) {
     console.error(`No Firestore emulator is listening at ${emulatorAddress}. Start one, or check the address.`)
     process.exit(1)

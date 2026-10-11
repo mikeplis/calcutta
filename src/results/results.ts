@@ -77,7 +77,8 @@ function gamesIn(feed: unknown): FeedGame[] {
 }
 
 /**
- * The games the feed has a winner for.
+ * The reader's first half: the games the feed has a winner for. This is what
+ * is stored, so results can be worked out again when a correction changes.
  *
  * A game is decided by its winner flag and nothing else. A forfeit is final
  * with no scores, and a game in progress has scores and no winner.
@@ -119,15 +120,16 @@ function roundOf(gameNumber: string): number | undefined {
 }
 
 /**
- * The year's results from its decided games. A game in `corrections` is used
- * in place of what `games` says about that game.
+ * The reader's second half: the year's results from what the feed said. A
+ * game in `corrections` is used in place of what the feed says about that
+ * game. The errors are the feed's, then those of the corrections.
  */
-export function resultsFrom(bracket: Bracket, games: DecidedGames, corrections: DecidedGames = {}): Results {
+export function resultsFrom(bracket: Bracket, reading: FeedReading, corrections: DecidedGames = {}): Results {
   const teams: Record<string, TeamResult> = {}
   for (const team of teamsIn(bracket)) {
     teams[team.id] = { roundsWon: [], eliminated: false, lostPlayIn: false }
   }
-  const errors: string[] = []
+  const errors = [...reading.errors]
 
   // Corrections are typed by hand into the database, so each is checked, and
   // one that is wrong is left out whole and reported.
@@ -148,7 +150,7 @@ export function resultsFrom(bracket: Bracket, games: DecidedGames, corrections: 
     if (unknown.length === 0) usable[gameNumber] = { winner: game.winner, loser: game.loser }
   }
 
-  for (const [gameNumber, game] of Object.entries({ ...games, ...usable })) {
+  for (const [gameNumber, game] of Object.entries({ ...reading.games, ...usable })) {
     const round = roundOf(gameNumber)
     if (round === undefined) continue
     const winner = teams[game.winner]
@@ -162,13 +164,6 @@ export function resultsFrom(bracket: Bracket, games: DecidedGames, corrections: 
   for (const team of Object.values(teams)) team.roundsWon.sort((a, b) => a - b)
 
   return { teams, errors }
-}
-
-/** The reader: the year's results from the feed's response. Throws `UnreadableFeed` if it is not a bracket. */
-export function resultsFromFeed(feed: unknown, bracket: Bracket, corrections: DecidedGames = {}): Results {
-  const reading = readFeed(feed, bracket)
-  const results = resultsFrom(bracket, reading.games, corrections)
-  return { teams: results.teams, errors: [...reading.errors, ...results.errors] }
 }
 
 /**

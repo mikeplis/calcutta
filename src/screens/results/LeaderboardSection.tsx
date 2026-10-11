@@ -1,4 +1,5 @@
-import type { PlayerStanding, TeamStanding, TeamStatus } from '../../leaderboard/leaderboard'
+import { namesOf } from '../../bracket/bracket'
+import type { RankedPlayer, TeamProgress, TeamStatus } from '../../leaderboard/leaderboard'
 import { Button, Section } from '../components/ui'
 import type { ResultsOnScreen } from './useResults'
 
@@ -6,7 +7,7 @@ import type { ResultsOnScreen } from './useResults'
  * The leaderboard: players ranked by points, each opening to show their teams.
  * Above it, how old the results are and a Refresh button.
  */
-export function LeaderboardSection(props: { players: PlayerStanding[]; results: ResultsOnScreen }) {
+export function LeaderboardSection(props: { players: RankedPlayer[]; results: ResultsOnScreen }) {
   return (
     <Section title="Leaderboard">
       <ResultsAge results={props.results} />
@@ -71,21 +72,21 @@ function howLongAgo(ms: number): string {
   return `${days} ${days === 1 ? 'day' : 'days'} ago`
 }
 
-function TeamsOf(props: { player: PlayerStanding }) {
+function TeamsOf(props: { player: RankedPlayer }) {
   const { teams } = props.player
   if (teams.length === 0) return <p className="pb-3 pl-11 text-sm text-slate-500">No teams.</p>
 
   return (
     <ul className="flex flex-col gap-1.5 pb-3 pl-11 text-sm">
-      {teams.map((standing) => (
-        <li key={standing.teams[0].id} className="flex items-baseline gap-2">
-          <span className="w-5 shrink-0 text-right text-slate-400 tabular-nums">{standing.seed}</span>
+      {teams.map((team) => (
+        <li key={team.teams[0].id} className="flex items-baseline gap-2">
+          <span className="w-5 shrink-0 text-right text-slate-400 tabular-nums">{team.seed}</span>
           <span className="min-w-0 flex-1 break-words">
-            <TeamName standing={standing} />
+            <TeamName team={team} />
           </span>
-          <StatusMark status={standing.status} />
-          <span className={`w-8 shrink-0 text-right tabular-nums ${standing.points === 0 ? 'text-slate-500' : ''}`}>
-            {standing.points}
+          <StatusMark status={team.status} />
+          <span className={`w-8 shrink-0 text-right tabular-nums ${team.points === 0 ? 'text-slate-500' : ''}`}>
+            {team.points}
           </span>
         </li>
       ))}
@@ -93,14 +94,14 @@ function TeamsOf(props: { player: PlayerStanding }) {
   )
 }
 
-/** The name of a team, said the same way wherever a standing is drawn. */
-export function TeamName(props: { standing: TeamStanding }) {
-  const { teams, lostPlayIn, status } = props.standing
+/** The name of a team, said the same way wherever its progress is drawn. */
+export function TeamName(props: { team: TeamProgress }) {
+  const { teams, lostPlayIn, status } = props.team
   return (
     <>
       <span className={status === 'eliminated' ? 'text-slate-500 line-through' : ''}>
         {/* A play-in slot is both of its teams until its play-in game is decided. */}
-        {teams.map((team) => team.name).join(' or ')}
+        {namesOf(teams)}
       </span>
       {lostPlayIn !== null && (
         <span className="text-slate-500">

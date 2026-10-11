@@ -7,15 +7,16 @@ import { LotList } from './components/LotList'
 import { AddPlayerForm, RemovePlayerButton, StartControls } from './LobbyAdminControls'
 import { ChooseWhoYouAre, WhoYouAre } from './WhoYouAre'
 
-export function LobbyScreen(props: { view: OpenView; auction: OpenAuction }) {
-  const { auction: details, me } = props.view
-  const { auctionId } = props.auction
+export function LobbyScreen(props: { view: OpenView; onThisDevice: OpenAuction }) {
+  const { onThisDevice } = props
+  const { auction, me } = props.view
+  const { auctionId } = onThisDevice
   const origin = window.location.origin
 
   return (
     <Screen
-      title={details.name}
-      subtitle={`Lobby · ${details.tournamentYear} tournament · $${details.startingBalance} each`}
+      title={auction.name}
+      subtitle={`Lobby · ${auction.tournamentYear} tournament · $${auction.startingBalance} each`}
     >
       {me.adminKey !== null && (
         <Section title="Links">
@@ -32,19 +33,19 @@ export function LobbyScreen(props: { view: OpenView; auction: OpenAuction }) {
         </Section>
       )}
 
-      <Section title={`Players (${details.players.length})`}>
-        {details.players.length === 0 ? (
+      <Section title={`Players (${auction.players.length})`}>
+        {auction.players.length === 0 ? (
           <p className="text-slate-400">Nobody has joined yet.</p>
         ) : (
           <>
             <p className="text-sm text-slate-400">In the order they joined. This is the rotation that turns follow.</p>
             <ol className="flex flex-col divide-y divide-slate-800">
-              {details.players.map((player, index) => (
+              {auction.players.map((player, index) => (
                 <li key={player.id} className="flex items-baseline gap-3 py-2">
                   <span className="w-6 text-right text-sm text-slate-500 tabular-nums">{index + 1}</span>
                   <span className="min-w-0 flex-1 break-words">{player.name}</span>
                   {player.id === me.player?.id && <span className="text-sm text-sky-400">You</span>}
-                  {me.isAdmin && <RemovePlayerButton auction={props.auction} player={player} />}
+                  {me.isAdmin && <RemovePlayerButton onThisDevice={onThisDevice} player={player} />}
                 </li>
               ))}
             </ol>
@@ -54,22 +55,27 @@ export function LobbyScreen(props: { view: OpenView; auction: OpenAuction }) {
 
       {me.player === null && !me.isSpectator ? (
         <>
-          <JoinForm auction={props.auction} isAdmin={me.isAdmin} />
-          <ChooseWhoYouAre view={props.view} auction={props.auction} />
+          <JoinForm onThisDevice={onThisDevice} isAdmin={me.isAdmin} />
+          <ChooseWhoYouAre
+            players={auction.players}
+            onThisDevice={onThisDevice}
+            title="Already joined?"
+            note="Tap your name to carry on as yourself on this device. You can be in on a phone and a laptop at once."
+          />
         </>
       ) : (
-        <WhoYouAre me={me} auction={props.auction} />
+        <WhoYouAre me={me} onThisDevice={onThisDevice} started={false} />
       )}
 
-      {me.isAdmin && <AddPlayerForm auction={props.auction} />}
-      {me.isAdmin && <StartControls auction={props.auction} playerCount={details.players.length} />}
+      {me.isAdmin && <AddPlayerForm onThisDevice={onThisDevice} />}
+      {me.isAdmin && <StartControls onThisDevice={onThisDevice} playerCount={auction.players.length} />}
 
-      <LotList tournamentYear={details.tournamentYear} />
+      <LotList tournamentYear={auction.tournamentYear} />
     </Screen>
   )
 }
 
-function JoinForm(props: { auction: OpenAuction; isAdmin: boolean }) {
+function JoinForm(props: { onThisDevice: OpenAuction; isAdmin: boolean }) {
   const [name, setName] = useState('')
   const [joining, setJoining] = useState(false)
   const [refusal, setRefusal] = useState<string | null>(null)
@@ -78,7 +84,7 @@ function JoinForm(props: { auction: OpenAuction; isAdmin: boolean }) {
     event.preventDefault()
     setJoining(true)
     setRefusal(null)
-    const joined = await props.auction.join(name)
+    const joined = await props.onThisDevice.join(name)
     setJoining(false)
     if (!joined.ok) setRefusal(joined.reason)
   }

@@ -16,6 +16,7 @@ import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { EMULATOR_PROJECT_ID } from '../src/connection/firebaseProject.ts'
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)))
 
@@ -74,7 +75,7 @@ const vitest = [
 
 const firebase = spawn(
   join(repoRoot, 'node_modules', '.bin', 'firebase'),
-  ['emulators:exec', '--only', 'firestore', '--project', 'demo-calcutta', '--config', configPath, vitest],
+  ['emulators:exec', '--only', 'firestore', '--project', EMULATOR_PROJECT_ID, '--config', configPath, vitest],
   // The emulator writes its debug logs to the working directory.
   { cwd: configDir, stdio: 'inherit' },
 )

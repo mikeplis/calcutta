@@ -1,13 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { bracketFor } from '../bracket/bracket'
 import { connectDevice } from '../connection/connection'
 import { shutDownDevices, startDevice } from '../testing/devices'
+import { LOTS_2026 } from '../testing/lots'
 import { auctionOn } from '../testing/watching'
 import { fillAuction } from './fillAuction'
 
 afterEach(shutDownDevices)
-
-const lots2026 = bracketFor(2026)?.lots.map((lot) => lot.id) ?? []
 
 describe('filling an auction through the connection', () => {
   it('leaves an auction that any other device opens complete, with every lot sold', async () => {
@@ -22,7 +20,7 @@ describe('filling an auction through the connection', () => {
     expect(auction.stage).toBe('complete')
     expect(auction.tournamentYear).toBe(2026)
     expect(auction.players.map((player) => player.name)).toEqual(['Dad', 'Mike', 'Sue', 'Bob'])
-    expect(auction.sold.map((lot) => lot.lotId)).toEqual(lots2026)
+    expect(auction.sold.map((lot) => lot.lotId)).toEqual(LOTS_2026)
     // Every stored action counted: none was refused or lost on the way in.
     expect(auction.history.filter((entry) => entry.type !== 'sold')).toHaveLength(filled.actions - 6)
     expect(steps.at(-1)).toEqual([filled.actions, filled.actions])

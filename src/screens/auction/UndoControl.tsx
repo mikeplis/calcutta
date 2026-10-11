@@ -13,19 +13,19 @@ import { turnInWords } from './undoWording'
  * everyone. It works while lots are being sold and once the auction is
  * complete, where it takes back the turn that sold the last lot.
  */
-export function UndoControl(props: { auction: OpenAuction; details: Auction; me: Me }) {
-  const { details } = props
+export function UndoControl(props: { onThisDevice: OpenAuction; auction: Auction; me: Me }) {
+  const { auction } = props
   const [undoing, setUndoing] = useState(false)
   const [refusal, setRefusal] = useState<string | null>(null)
   if (!props.me.isAdmin) return null
 
   // A sale is not undone by itself. It goes with the bid or pass that caused it.
-  const latestTurn = details.history.findLast((entry) => entry.type !== 'sold') ?? null
+  const latestTurn = auction.history.findLast((entry) => entry.type !== 'sold') ?? null
 
   async function undo() {
     setUndoing(true)
     setRefusal(null)
-    const sent = await props.auction.submit({ type: 'undone' })
+    const sent = await props.onThisDevice.submit({ type: 'undone' })
     setUndoing(false)
     if (!sent.ok) setRefusal(sent.reason)
   }
@@ -41,9 +41,9 @@ export function UndoControl(props: { auction: OpenAuction; details: Auction; me:
         disabled={latestTurn === null}
         onClick={() => void undo()}
       >
-        {latestTurn === null ? 'Nothing to undo' : `Undo ${turnInWords(latestTurn, details.players)}`}
+        {latestTurn === null ? 'Nothing to undo' : `Undo ${turnInWords(latestTurn, auction.players)}`}
       </Button>
-      {details.stage === 'complete' && latestTurn !== null && (
+      {auction.stage === 'complete' && latestTurn !== null && (
         <p className="text-sm text-slate-400">This reopens the auction for everyone, with the last lot back up.</p>
       )}
     </Section>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { bracketFor } from '../bracket/bracket'
 import { savedFeed, type SavedFeed } from '../results/fixtures/feeds'
-import { resultsFromFeed, type Results, type TeamResult } from '../results/results'
+import { readFeed, resultsFrom, type Results, type TeamResult } from '../results/results'
 import { leaderboardFor } from './leaderboard'
 
 function bracket2026() {
@@ -11,7 +11,7 @@ function bracket2026() {
 }
 
 /** The 2026 results at a saved moment of the real feed. */
-const at = (moment: SavedFeed) => resultsFromFeed(savedFeed(moment), bracket2026())
+const at = (moment: SavedFeed) => resultsFrom(bracket2026(), readFeed(savedFeed(moment), bracket2026()))
 
 /** Results typed by hand. A team left out has not played. */
 const resultsOf = (teams: Record<string, TeamResult>): Results => ({ teams, errors: [] })
@@ -150,8 +150,8 @@ describe("a player's teams", () => {
   /** Each of the first player's teams as "seed name: points status". */
   const teamsOf = (lotIds: string[], results: Results) =>
     board({ Dad: lotIds }, results).players[0].teams.map(
-      (standing) =>
-        `${standing.seed} ${standing.teams.map((team) => team.name).join(' or ')}: ${standing.points} ${standing.status}`,
+      (team) =>
+        `${team.seed} ${team.teams.map((each) => each.name).join(' or ')}: ${team.points} ${team.status}`,
     )
 
   it('are every team of every lot they own, with the points each has earned', () => {

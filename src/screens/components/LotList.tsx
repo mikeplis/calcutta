@@ -1,4 +1,5 @@
-import { bracketFor, lotName, teamsInEntry, type Lot, type Team } from '../../bracket/bracket'
+import { bracketFor, lotName, teamsInEntry, type Lot } from '../../bracket/bracket'
+import { TeamLine } from './TeamLine'
 import { Section } from './ui'
 
 /** The lots of a tournament year in selling order, each with its teams. */
@@ -43,19 +44,5 @@ function LotRow(props: { lot: Lot; position: number }) {
         ))}
       </div>
     </li>
-  )
-}
-
-function TeamLine(props: { team: Team }) {
-  const { team } = props
-  return (
-    <div className="flex items-center gap-2">
-      <img src={team.logoUrl} alt="" loading="lazy" className="size-6 shrink-0 object-contain" />
-      <span className="w-5 shrink-0 text-right text-sm text-slate-400 tabular-nums">{team.seed}</span>
-      <span className="min-w-0 flex-1 break-words">{team.name}</span>
-      <span className="shrink-0 text-right text-xs text-slate-500">
-        {team.record} · {team.conference}
-      </span>
-    </div>
   )
 }

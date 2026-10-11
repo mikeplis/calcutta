@@ -1,9 +1,9 @@
-import { lotName, teamsInEntry, type Lot } from '../../bracket/bracket'
+import { lotIn, lotNameIn, namesOf, teamsInEntry } from '../../bracket/bracket'
 import type { LotOutcome } from '../../rules/outcome'
 import { Section } from '../components/ui'
 
 /** Every lot of the auction in selling order, with its teams, its owner and what they paid. */
-export function LotsTable(props: { lots: LotOutcome[]; bracketLots: Lot[] }) {
+export function LotsTable(props: { lots: LotOutcome[]; tournamentYear: number }) {
   const sold = props.lots.filter((lot) => lot.owner !== null).length
   const title = sold === props.lots.length ? `Lots (${sold})` : `Lots (${sold} of ${props.lots.length} sold)`
 
@@ -27,7 +27,7 @@ export function LotsTable(props: { lots: LotOutcome[]; bracketLots: Lot[] }) {
           {props.lots.map((lot) => (
             <tr key={lot.lotId} className="align-top">
               <td className="py-3">
-                <LotAndTeams lotId={lot.lotId} lot={props.bracketLots.find((each) => each.id === lot.lotId)} />
+                <LotAndTeams tournamentYear={props.tournamentYear} lotId={lot.lotId} />
               </td>
               {/* A lot goes unsold only if every player ran out of money before it came up. */}
               <td className={`py-3 pl-3 break-words ${lot.owner === null ? 'text-slate-500' : ''}`}>
@@ -42,21 +42,20 @@ export function LotsTable(props: { lots: LotOutcome[]; bracketLots: Lot[] }) {
   )
 }
 
-function LotAndTeams(props: { lotId: string; lot: Lot | undefined }) {
-  const { lot } = props
-  if (lot === undefined) return <span className="text-sm font-semibold text-slate-300">{props.lotId}</span>
+function LotAndTeams(props: { tournamentYear: number; lotId: string }) {
+  const lot = lotIn(props.tournamentYear, props.lotId)
 
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-sm font-semibold text-slate-300">{lotName(lot)}</span>
+      <span className="text-sm font-semibold text-slate-300">{lotNameIn(props.tournamentYear, props.lotId)}</span>
       <ul className="flex flex-col gap-0.5 text-sm">
-        {lot.entries.map((entry) => {
+        {lot?.entries.map((entry) => {
           const teams = teamsInEntry(entry)
           return (
             <li key={teams[0].id} className="flex gap-2">
               <span className="w-5 shrink-0 text-right text-slate-400 tabular-nums">{teams[0].seed}</span>
               {/* A play-in slot's owner ends up with whichever of its two teams wins the play-in game. */}
-              <span className="min-w-0 break-words">{teams.map((team) => team.name).join(' or ')}</span>
+              <span className="min-w-0 break-words">{namesOf(teams)}</span>
             </li>
           )
         })}

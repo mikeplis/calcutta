@@ -5,8 +5,8 @@ import { UndoControl } from './auction/UndoControl'
 import { Screen } from './components/ui'
 import { LotsTable } from './results/LotsTable'
 import { PlayersSummary } from './results/PlayersSummary'
-import { Standings } from './results/Standings'
 import { StartAnotherAuction } from './results/StartAnotherAuction'
+import { TournamentSections } from './results/TournamentSections'
 
 /**
  * The results page: what every device shows once the auction is complete,
@@ -16,22 +16,22 @@ import { StartAnotherAuction } from './results/StartAnotherAuction'
  * The page is a column of sections, each a component in `./results` that
  * draws one thing. A new section is one more line below.
  */
-export function AuctionCompleteScreen(props: { view: OpenView; auction: OpenAuction }) {
-  const { auction: details, me } = props.view
-  const bracket = bracketFor(details.tournamentYear)
+export function AuctionCompleteScreen(props: { view: OpenView; onThisDevice: OpenAuction }) {
+  const { auction, me } = props.view
+  const bracket = bracketFor(auction.tournamentYear)
   const bracketLots = bracket?.lots ?? []
   // Without a bracket for the year there is nothing to say was left unsold.
-  const lotIds = bracketLots.length > 0 ? bracketLots.map((lot) => lot.id) : details.sold.map((sold) => sold.lotId)
-  const outcome = auctionOutcome(details, lotIds)
+  const lotIds = bracketLots.length > 0 ? bracketLots.map((lot) => lot.id) : auction.sold.map((sold) => sold.lotId)
+  const outcome = auctionOutcome(auction, lotIds)
 
   return (
-    <Screen title={details.name} subtitle={`${details.tournamentYear} tournament · The auction is complete`}>
+    <Screen title={auction.name} subtitle={`${auction.tournamentYear} tournament · The auction is complete`}>
       {/* Admin devices only. It takes back the turn that sold the last lot. */}
-      <UndoControl auction={props.auction} details={details} me={me} />
-      {/* Without a bracket for the year there are no teams to score. */}
-      {bracket !== undefined && <Standings auction={details} bracket={bracket} />}
+      <UndoControl onThisDevice={props.onThisDevice} auction={auction} me={me} />
+      {/* Without a bracket for the year there are no teams to earn points. */}
+      {bracket !== undefined && <TournamentSections auction={auction} bracket={bracket} />}
       <PlayersSummary players={outcome.players} />
-      <LotsTable lots={outcome.lots} bracketLots={bracketLots} />
+      <LotsTable lots={outcome.lots} tournamentYear={auction.tournamentYear} />
       {me.isAdmin && <StartAnotherAuction />}
     </Screen>
   )

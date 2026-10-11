@@ -5,9 +5,10 @@
 import type { Bracket, LotEntry, Team } from '../bracket/bracket'
 import { teamIn, type Results } from '../results/results'
 import type { Auction } from '../rules/auction'
+import { ownerFrom, type Owner } from '../rules/outcome'
 
 /**
- * Where a team stands in the tournament.
+ * How far a team has got in the tournament.
  *
  * - `alive`: it has won at least one round and has not lost.
  * - `notYetPlayed`: it has neither won a round nor lost. A team that has won
@@ -17,13 +18,8 @@ import type { Auction } from '../rules/auction'
  */
 export type TeamStatus = 'alive' | 'notYetPlayed' | 'eliminated'
 
-export interface Owner {
-  id: string
-  name: string
-}
-
 /** One place in the bracket and how it is doing: a team, or a play-in slot. */
-export interface TeamStanding {
+export interface TeamProgress {
   /** The lot it was sold in. */
   lotId: string
   seed: number
@@ -42,7 +38,7 @@ export interface TeamStanding {
 }
 
 /** One player's line of the leaderboard. */
-export interface PlayerStanding extends Owner {
+export interface RankedPlayer extends Owner {
   /** 1 for the most points. Players with equal points share a rank, and the ranks after them are skipped: 1, 2, 2, 4. */
   rank: number
   /** True when another player has the same points and so the same rank. */
@@ -50,18 +46,18 @@ export interface PlayerStanding extends Owner {
   /** The points of every team they own. Unspent balance earns nothing. */
   points: number
   /** Every team of every lot they own, in the order they won the lots. */
-  teams: TeamStanding[]
+  teams: TeamProgress[]
 }
 
 /** A team that can still win the tournament, and who owns it. */
-export interface AliveTeam extends TeamStanding {
+export interface AliveTeam extends TeamProgress {
   /** Null if the lot never sold. */
   owner: Owner | null
 }
 
 export interface Leaderboard {
   /** Every player, the most points first. Players with equal points stay in rotation order. */
-  players: PlayerStanding[]
+  players: RankedPlayer[]
   /**
    * Every team that has not been eliminated, whether or not it has played,
    * the lowest seed number first. Teams nobody owns are among them.
@@ -78,7 +74,7 @@ export interface Leaderboard {
 /** The last round, the championship game. Winning it wins the tournament. */
 const CHAMPIONSHIP_ROUND = 6
 
-function standingOf(lotId: string, entry: LotEntry, results: Results): TeamStanding {
+function progressOf(lotId: string, entry: LotEntry, results: Results): TeamProgress {
   const seed = entry.kind === 'team' ? entry.team.seed : entry.seed
   const team = teamIn(entry, results)
   if (team === null) {
@@ -109,16 +105,15 @@ function standingOf(lotId: string, entry: LotEntry, results: Results): TeamStand
 export function leaderboardFor(auction: Pick<Auction, 'players'>, bracket: Bracket, results: Results): Leaderboard {
   const ownerOf = new Map<string, Owner>()
   for (const player of auction.players) {
-    for (const sold of player.lots) ownerOf.set(sold.lotId, { id: player.id, name: player.name })
+    for (const sold of player.lots) ownerOf.set(sold.lotId, ownerFrom(player))
   }
 
-  const standings = bracket.lots.flatMap((lot) => lot.entries.map((entry) => standingOf(lot.id, entry, results)))
+  const everyTeam = bracket.lots.flatMap((lot) => lot.entries.map((entry) => progressOf(lot.id, entry, results)))
 
   const unranked = auction.players.map((player) => {
-    const teams = player.lots.flatMap((sold) => standings.filter((standing) => standing.lotId === sold.lotId))
+    const teams = player.lots.flatMap((sold) => everyTeam.filter((team) => team.lotId === sold.lotId))
     return {
-      id: player.id,
-      name: player.name,
+      ...ownerFrom(player),
       points: teams.reduce((total, team) => total + team.points, 0),
       teams,
     }
@@ -132,13 +127,13 @@ export function leaderboardFor(auction: Pick<Auction, 'players'>, bracket: Brack
     // Sorting is stable, so players level on points stay in rotation order.
     .sort((a, b) => a.rank - b.rank)
 
-  const withOwner = standings.map((standing) => ({ ...standing, owner: ownerOf.get(standing.lotId) ?? null }))
-  const winner = withOwner.find((standing) => standing.roundsWon.includes(CHAMPIONSHIP_ROUND))
+  const withOwner = everyTeam.map((team) => ({ ...team, owner: ownerOf.get(team.lotId) ?? null }))
+  const winner = withOwner.find((team) => team.roundsWon.includes(CHAMPIONSHIP_ROUND))
 
   return {
     players,
     stillAlive: withOwner
-      .filter((standing) => standing.status !== 'eliminated')
+      .filter((team) => team.status !== 'eliminated')
       // Stable again: teams of the same seed stay in the bracket's order.
       .sort((a, b) => a.seed - b.seed),
     champion: winner === undefined ? null : { team: winner.teams[0], owner: winner.owner },

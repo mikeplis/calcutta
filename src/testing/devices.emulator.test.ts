@@ -8,7 +8,7 @@ describe('two devices sharing the Firestore emulator', () => {
   it('lets one device see a value the other wrote', async () => {
     const writer = startDevice()
     const reader = startDevice()
-    const path = `placeholder/${crypto.randomUUID()}`
+    const path = `testing/${crypto.randomUUID()}`
 
     const received = new Promise<unknown>((resolve, reject) => {
       onSnapshot(

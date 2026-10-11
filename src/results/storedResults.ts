@@ -22,8 +22,8 @@ import { readFeed, resultsFrom, type DecidedGames, type Results } from './result
 /** A stored copy younger than this is reused without calling the feed. */
 export const REUSE_FOR_MS = 10 * 60 * 1000
 
-/** Where the relay answers. scripts and tests never use it; the app does. */
-export const RELAY_PATH = '/api/bracket-feed'
+/** Where the relay answers. Scripts and tests never use it; the app does. */
+const RELAY_PATH = '/api/bracket-feed'
 
 export interface YearResults {
   /**
@@ -82,11 +82,12 @@ export function storedResults(device: {
     if (bracket === undefined) throw new Error(`The app has no bracket for ${year}.`)
     const stored = doc(firestore, 'results', String(year))
 
-    const from = (copy: Stored, fetchFailed: boolean): YearResults => {
-      const results = resultsFrom(bracket, copy.games ?? {}, copy.corrections ?? {})
+    /** The year's results as a stored copy has them. */
+    const resultsIn = (copy: Stored, fetchFailed: boolean): YearResults => {
+      const reading = { games: copy.games ?? {}, errors: copy.feedErrors ?? [] }
       const fetchedAt = copy.fetchedAt ?? null
       return {
-        results: { teams: results.teams, errors: [...(copy.feedErrors ?? []), ...results.errors] },
+        results: resultsFrom(bracket, reading, copy.corrections ?? {}),
         fetchedAt,
         ageMs: fetchedAt === null ? null : Math.max(0, now() - fetchedAt),
         fetchFailed,
@@ -99,18 +100,18 @@ export function storedResults(device: {
     } catch {
       // Without the stored copy there are no corrections to apply, so
       // fetching now could show results a developer has already overruled.
-      return from({}, true)
+      return resultsIn({}, true)
     }
 
     const isFresh = copy.fetchedAt !== undefined && now() - copy.fetchedAt < REUSE_FOR_MS
-    if (isFresh && !force) return from(copy, false)
+    if (isFresh && !force) return resultsIn(copy, false)
 
     let fetched: Required<Omit<Stored, 'corrections'>>
     try {
       const reading = readFeed(await fetchFeed(year), bracket)
       fetched = { fetchedAt: now(), games: reading.games, feedErrors: reading.errors }
     } catch {
-      return from(copy, true)
+      return resultsIn(copy, true)
     }
 
     try {
@@ -118,7 +119,7 @@ export function storedResults(device: {
     } catch {
       // The results are still good for this device. The next ask fetches again.
     }
-    return from({ ...fetched, corrections: copy.corrections }, false)
+    return resultsIn({ ...fetched, corrections: copy.corrections }, false)
   }
 
   return { resultsFor }

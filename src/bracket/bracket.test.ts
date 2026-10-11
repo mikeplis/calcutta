@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { bracketFor, latestBracketYear, lotName, teamsIn, teamsInLot, type Lot } from './bracket'
+import {
+  bracketFor,
+  latestBracketYear,
+  lotIn,
+  lotName,
+  lotNameIn,
+  namesOf,
+  teamsIn,
+  teamsInEntry,
+  teamsInLot,
+  type Lot,
+} from './bracket'
 
 function bracket2026() {
   const bracket = bracketFor(2026)
@@ -134,5 +145,33 @@ describe('looking a bracket up by tournament year', () => {
 
   it('creates new auctions for the newest year that has a bracket', () => {
     expect(latestBracketYear()).toBe(2026)
+  })
+})
+
+describe('looking a lot up by its ID', () => {
+  it('gives the lot of that year', () => {
+    expect(lotIn(2026, 'midwest-14-15-16')).toBe(lot('midwest-14-15-16'))
+    expect(lotNameIn(2026, 'midwest-14-15-16')).toBe('Midwest 14/15/16')
+  })
+
+  it('gives nothing, and the ID for a name, when the year or the lot is unknown', () => {
+    expect(lotIn(2026, 'north-1')).toBeUndefined()
+    expect(lotIn(1985, 'midwest-14-15-16')).toBeUndefined()
+    expect(lotNameIn(2026, 'north-1')).toBe('north-1')
+    expect(lotNameIn(1985, 'midwest-14-15-16')).toBe('midwest-14-15-16')
+  })
+})
+
+describe('one place in the bracket in words', () => {
+  it('is the name of its team', () => {
+    const [entry] = lot('east-1').entries
+    expect(teamsInEntry(entry)).toHaveLength(1)
+    expect(namesOf(teamsInEntry(entry))).toBe(teamsInEntry(entry)[0].name)
+  })
+
+  it('is both teams of a play-in slot, joined by "or"', () => {
+    const playIn = lot('midwest-14-15-16').entries.find((entry) => entry.kind === 'playIn')
+    if (playIn === undefined) throw new Error('No play-in slot in that lot.')
+    expect(namesOf(teamsInEntry(playIn))).toBe('UMBC or Howard')
   })
 })

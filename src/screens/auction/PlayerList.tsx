@@ -3,13 +3,13 @@ import type { Me } from '../../connection/connection'
 import type { Bidding, Player } from '../../rules/auction'
 import { Section } from '../components/ui'
 import { SoldLotLine } from './SoldLotLine'
-import { standings, type Standing } from './standing'
+import { playerStatuses, type PlayerStatus } from './playerStatus'
 
 const tag = 'shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold'
 
-/** How a standing reads next to a player's name. A player who is in and waiting gets no mark. */
-function StandingTag(props: { standing: Standing; opening: boolean }) {
-  switch (props.standing) {
+/** How a status reads next to a player's name. A player who is in and waiting gets no mark. */
+function StatusTag(props: { status: PlayerStatus; opening: boolean }) {
+  switch (props.status) {
     case 'turn':
       return <span className={`${tag} bg-sky-500 text-slate-950`}>{props.opening ? 'To open' : 'Turn'}</span>
     case 'highBid':
@@ -24,13 +24,13 @@ function StandingTag(props: { standing: Standing; opening: boolean }) {
 }
 
 /**
- * Every player in rotation order with their balance and where they stand on
- * the current lot. Tapping a player shows the lots they own and what each cost.
+ * Every player in rotation order with their balance and their part in the
+ * bidding on the current lot. Tapping a player shows the lots they own and what each cost.
  */
 export function PlayerList(props: { tournamentYear: number; players: Player[]; bidding: Bidding; me: Me }) {
   const { bidding, me } = props
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
-  const standing = standings(props.players, bidding)
+  const statuses = playerStatuses(props.players, bidding)
 
   function toggle(playerId: string) {
     const next = new Set(expanded)
@@ -61,7 +61,7 @@ export function PlayerList(props: { tournamentYear: number; players: Player[]; b
                     {player.lots.length === 1 ? '1 lot' : `${player.lots.length} lots`}
                   </span>
                 </span>
-                <StandingTag standing={standing.get(player.id) ?? 'in'} opening={bidding.highBid === null} />
+                <StatusTag status={statuses.get(player.id) ?? 'in'} opening={bidding.highBid === null} />
                 <span className="w-14 shrink-0 text-right text-lg font-semibold tabular-nums">${player.balance}</span>
               </button>
               {open &&

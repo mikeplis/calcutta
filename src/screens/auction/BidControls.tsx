@@ -3,7 +3,7 @@ import type { OpenAuction } from '../../connection/connection'
 import type { Bidding, Player } from '../../rules/auction'
 import { Button, ErrorMessage, Field, Section, textInput } from '../components/ui'
 import { QuickBidButtons } from './QuickBidButtons'
-import { amountTyped } from './quickBids'
+import { amountTyped } from '../amountTyped'
 import { wordsFor } from './turnTaker'
 
 /**
@@ -14,7 +14,7 @@ import { wordsFor } from './turnTaker'
  * carry the player's name and are amber where a player's own are blue, and
  * what they send is recorded as entered by the admin.
  */
-export function BidControls(props: { auction: OpenAuction; player: Player; bidding: Bidding; byAdmin: boolean }) {
+export function BidControls(props: { onThisDevice: OpenAuction; player: Player; bidding: Bidding; byAdmin: boolean }) {
   const { player, bidding, byAdmin } = props
   const words = wordsFor({ player, byAdmin }, bidding)
   const [amount, setAmount] = useState(String(bidding.minimumBid))
@@ -24,7 +24,7 @@ export function BidControls(props: { auction: OpenAuction; player: Player; biddi
   async function send(which: 'bid' | 'pass') {
     setSending(which)
     setRefusal(null)
-    const sent = await props.auction.submit(
+    const sent = await props.onThisDevice.submit(
       which === 'bid'
         ? { type: 'bid', playerId: player.id, amount: amountTyped(amount), byAdmin }
         : { type: 'passed', playerId: player.id, byAdmin },

@@ -1,14 +1,12 @@
 import type { Me } from '../../connection/connection'
 import type { Player, SoldLot } from '../../rules/auction'
 import { Section } from '../components/ui'
+import { nameOf } from './names'
 import { SoldLotLine } from './SoldLotLine'
 
 /** The history: every lot sold so far with its owner and price, the most recent first. */
 export function SoldLots(props: { tournamentYear: number; sold: SoldLot[]; players: Player[]; me: Me }) {
-  const ownerOf = (playerId: string) =>
-    playerId === props.me.player?.id
-      ? 'You'
-      : (props.players.find((player) => player.id === playerId)?.name ?? 'Someone')
+  const ownerOf = (playerId: string) => (playerId === props.me.player?.id ? 'You' : nameOf(props.players, playerId))
 
   return (
     <Section title={`Sold lots (${props.sold.length})`}>

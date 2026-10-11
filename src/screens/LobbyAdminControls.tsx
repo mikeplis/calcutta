@@ -8,7 +8,7 @@ import { FEWEST_PLAYERS_TO_START, type Player } from '../rules/auction'
 import { Button, ErrorMessage, Field, Section, textInput } from './components/ui'
 
 /** Puts a player in the rotation who needs no device, such as someone phoning in their bids. */
-export function AddPlayerForm(props: { auction: OpenAuction }) {
+export function AddPlayerForm(props: { onThisDevice: OpenAuction }) {
   const [name, setName] = useState('')
   const [adding, setAdding] = useState(false)
   const [refusal, setRefusal] = useState<string | null>(null)
@@ -17,7 +17,7 @@ export function AddPlayerForm(props: { auction: OpenAuction }) {
     event.preventDefault()
     setAdding(true)
     setRefusal(null)
-    const added = await props.auction.submit({ type: 'added', name })
+    const added = await props.onThisDevice.submit({ type: 'added', name })
     setAdding(false)
     if (added.ok) setName('')
     else setRefusal(added.reason)
@@ -48,14 +48,14 @@ export function AddPlayerForm(props: { auction: OpenAuction }) {
 }
 
 /** Sits on a player's row in the lobby. */
-export function RemovePlayerButton(props: { auction: OpenAuction; player: Player }) {
+export function RemovePlayerButton(props: { onThisDevice: OpenAuction; player: Player }) {
   const [removing, setRemoving] = useState(false)
 
   async function remove() {
     setRemoving(true)
     // A refusal means the player is already gone or the auction has started.
     // Either way the lobby redraws and this button goes with it.
-    await props.auction.submit({ type: 'removed', playerId: props.player.id })
+    await props.onThisDevice.submit({ type: 'removed', playerId: props.player.id })
     setRemoving(false)
   }
 
@@ -73,7 +73,7 @@ export function RemovePlayerButton(props: { auction: OpenAuction; player: Player
 }
 
 /** Start closes the lobby for good, so it asks once before it does. */
-export function StartControls(props: { auction: OpenAuction; playerCount: number }) {
+export function StartControls(props: { onThisDevice: OpenAuction; playerCount: number }) {
   const [asking, setAsking] = useState(false)
   const [starting, setStarting] = useState(false)
   const [refusal, setRefusal] = useState<string | null>(null)
@@ -82,7 +82,7 @@ export function StartControls(props: { auction: OpenAuction; playerCount: number
   async function start() {
     setStarting(true)
     setRefusal(null)
-    const started = await props.auction.submit({ type: 'started' })
+    const started = await props.onThisDevice.submit({ type: 'started' })
     setStarting(false)
     setAsking(false)
     if (!started.ok) setRefusal(started.reason)

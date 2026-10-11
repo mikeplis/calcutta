@@ -2,6 +2,7 @@
 // A bid or pass the admin entered for a player says so.
 
 import type { HistoryEntry, Player } from '../../rules/auction'
+import { nameOf } from './names'
 
 export interface HistoryLine {
   type: HistoryEntry['type']
@@ -16,11 +17,10 @@ export function historyLines(
   auction: { players: readonly Player[]; history: readonly HistoryEntry[] },
   nameOfLot: (lotId: string) => string,
 ): HistoryLine[] {
-  const nameOf = (playerId: string) => auction.players.find((player) => player.id === playerId)?.name ?? 'Someone'
   const entered = (byAdmin: boolean) => (byAdmin ? ', entered by the admin' : '')
 
   return auction.history.map((entry): HistoryLine => {
-    const who = nameOf(entry.playerId)
+    const who = nameOf(auction.players, entry.playerId)
     switch (entry.type) {
       case 'bid':
         return { type: 'bid', text: `${who} bid $${entry.amount}${entered(entry.byAdmin)}`, byAdmin: entry.byAdmin, lotId: entry.lotId }

@@ -10,6 +10,7 @@
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app'
 import { connectFirestoreEmulator, getFirestore, type Firestore } from 'firebase/firestore'
 import { blankMemory, type DeviceMemory } from '../connection/deviceMemory'
+import { EMULATOR_PROJECT_ID, emulatorAt } from '../connection/firebaseProject'
 
 export interface Device {
   firestore: Firestore
@@ -22,17 +23,16 @@ const running: FirebaseApp[] = []
 
 function emulatorAddress(): { host: string; port: number } {
   // Set by `npm run test:emulator`, which picks the port.
-  const address = process.env.FIRESTORE_EMULATOR_HOST
-  if (!address) {
+  const address = emulatorAt(process.env.FIRESTORE_EMULATOR_HOST ?? '')
+  if (address === null) {
     throw new Error('No Firestore emulator is running. Run these tests with `npm run test:emulator`.')
   }
-  const separator = address.lastIndexOf(':')
-  return { host: address.slice(0, separator), port: Number(address.slice(separator + 1)) }
+  return address
 }
 
 export function startDevice(): Device {
   const { host, port } = emulatorAddress()
-  const app = initializeApp({ projectId: 'demo-calcutta' }, `device-${crypto.randomUUID()}`)
+  const app = initializeApp({ projectId: EMULATOR_PROJECT_ID }, `device-${crypto.randomUUID()}`)
   running.push(app)
   const firestore = getFirestore(app)
   connectFirestoreEmulator(firestore, host, port)

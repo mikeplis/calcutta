@@ -80,3 +80,22 @@ export function teamsIn(bracket: Bracket): Team[] {
 export function lotName(lot: Lot): string {
   return `${lot.region} ${lot.seeds.join('/')}`
 }
+
+/** The lot with this ID in a tournament year's bracket, if the app ships that bracket and the lot is in it. */
+export function lotIn(year: number, lotId: string): Lot | undefined {
+  return bracketFor(year)?.lots.find((lot) => lot.id === lotId)
+}
+
+/** What to call the lot with this ID on screen. A lot that is in no bracket goes by its ID. */
+export function lotNameIn(year: number, lotId: string): string {
+  const lot = lotIn(year, lotId)
+  return lot !== undefined ? lotName(lot) : lotId
+}
+
+/**
+ * One place in the bracket in words: the team's name, or "Howard or Wagner"
+ * for the two teams of a play-in slot whose play-in game is undecided.
+ */
+export function namesOf(teams: readonly Team[]): string {
+  return teams.map((team) => team.name).join(' or ')
+}

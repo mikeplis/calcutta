@@ -3,7 +3,7 @@ import { after, allowed, bid, LOTS, pass, refused, table } from '../testing/tabl
 import { judge } from './auction'
 
 describe('turns once a lot has a bid', () => {
-  it('go to the player after the high bidder in the rotation', () => {
+  it('go to the player after the holder of the high bid in the rotation', () => {
     expect(after([...table(3), bid('Dad', 5)])).toMatchObject({ highBid: 'Dad $5', turn: 'Mike' })
   })
 
@@ -18,7 +18,7 @@ describe('turns once a lot has a bid', () => {
     })
   })
 
-  it('start after the high bidder when the opener passed and someone else opened', () => {
+  it('start after the holder of the high bid when the opener passed and someone else opened', () => {
     expect(after([...table(3), pass('Dad'), bid('Mike', 2)]).turn).toBe('Sue')
   })
 
@@ -42,7 +42,7 @@ describe('turns once a lot has a bid', () => {
     expect(after(actions)).toMatchObject({ highBid: 'Dad $7', turn: 'Bob', out: ['Mike', 'Sue', 'Ann'] })
   })
 
-  it('never come to the high bidder while they hold the high bid', () => {
+  it('never come to a player while they hold the high bid', () => {
     const actions = [...table(3), bid('Dad', 5), bid('Mike', 6), pass('Sue')]
 
     // Dad is next after Sue, and Mike holds the high bid.
@@ -248,7 +248,7 @@ describe('a player who cannot afford the minimum bid', () => {
     expect(judge([...nextLot, pass('Mike'), pass('Sue')], bid('Dad', 2), LOTS)).toEqual(allowed)
   })
 
-  it('is not out while they hold the high bid, even with nothing left to raise with', () => {
+  it('is not out while they hold the high bid, even with nothing left to bid with', () => {
     // Dad bids the whole $2 he has.
     expect(after([...dadHas2, bid('Dad', 2)])).toMatchObject({ highBid: 'Dad $2', turn: 'Mike', out: [] })
   })

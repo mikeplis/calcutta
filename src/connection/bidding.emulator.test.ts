@@ -1,32 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { bracketFor } from '../bracket/bracket'
 import { shutDownDevices, startDevice } from '../testing/devices'
+import { auctionWithDadAndMike, turnsTaken } from '../testing/auctions'
+import { LOTS_2026 } from '../testing/lots'
 import { auctionOn } from '../testing/watching'
-import { connectDevice, type OpenAuction, type OpenView } from './connection'
+import { connectDevice, type OpenAuction } from './connection'
 
 afterEach(shutDownDevices)
-
-const lots2026 = bracketFor(2026)?.lots.map((lot) => lot.id) ?? []
-
-/** A started auction of the 2026 lots with Dad then Mike in the rotation, each on a device of their own. */
-async function auctionWithDadAndMike() {
-  const admin = connectDevice(startDevice())
-  const created = await admin.createAuction({ name: 'Plis family', startingBalance: 100, tournamentYear: 2026 })
-  if (!created.ok) throw new Error(created.reason)
-  const { auctionId } = created
-  const onAdminDevice = admin.openAuction(auctionId)
-  const onDadsDevice = connectDevice(startDevice()).openAuction(auctionId)
-  const onMikesDevice = connectDevice(startDevice()).openAuction(auctionId)
-  await onDadsDevice.join('Dad')
-  await onMikesDevice.join('Mike')
-  await onAdminDevice.submit({ type: 'started' })
-  const [dad, mike] = (await auctionOn(onAdminDevice, (view) => view.auction.stage === 'bidding')).auction.players
-  return { auctionId, onAdminDevice, onDadsDevice, onMikesDevice, dad, mike }
-}
-
-/** How many bids and passes a device has seen. */
-const turnsTaken = (count: number) => (view: OpenView) =>
-  view.auction.history.filter((entry) => entry.type !== 'sold').length === count
 
 function bidOn(device: OpenAuction, playerId: string, amount: number) {
   return device.submit({ type: 'bid', playerId, amount, byAdmin: false })
@@ -43,7 +22,7 @@ describe('two devices bidding in turn', () => {
     for (const device of [onAdminDevice, onDadsDevice, onMikesDevice]) {
       const seen = await auctionOn(device, (view) => view.auction.stage === 'bidding')
       expect(seen.auction.bidding).toEqual({
-        lotId: lots2026[0],
+        lotId: LOTS_2026[0],
         highBid: null,
         turnPlayerId: dad.id,
         minimumBid: 1,
@@ -88,12 +67,12 @@ describe('two devices bidding in turn', () => {
     const seenByDad = await auctionOn(onDadsDevice, turnsTaken(3))
     const seenByMike = await auctionOn(onMikesDevice, turnsTaken(3))
     expect(seenByDad.auction).toEqual(seenByMike.auction)
-    expect(seenByMike.auction.sold).toEqual([{ lotId: lots2026[0], playerId: mike.id, price: 6 }])
+    expect(seenByMike.auction.sold).toEqual([{ lotId: LOTS_2026[0], playerId: mike.id, price: 6 }])
     expect(seenByMike.auction.players.map((player) => [player.name, player.balance])).toEqual([
       ['Dad', 100],
       ['Mike', 94],
     ])
-    expect(seenByMike.auction.bidding).toMatchObject({ lotId: lots2026[1], highBid: null, turnPlayerId: mike.id })
+    expect(seenByMike.auction.bidding).toMatchObject({ lotId: LOTS_2026[1], highBid: null, turnPlayerId: mike.id })
     // Each device is still the player it was, with that player's new balance.
     expect(seenByMike.me.player).toMatchObject({ name: 'Mike', balance: 94 })
     expect(seenByDad.me.player).toMatchObject({ name: 'Dad', balance: 100 })
@@ -122,7 +101,7 @@ describe('a device submitting out of turn', () => {
     for (const device of [onDadsDevice, onMikesDevice]) {
       const seen = await auctionOn(device, turnsTaken(1))
       expect(seen.auction.history).toEqual([
-        { type: 'bid', lotId: lots2026[0], playerId: dad.id, amount: 2, byAdmin: false },
+        { type: 'bid', lotId: LOTS_2026[0], playerId: dad.id, amount: 2, byAdmin: false },
       ])
     }
   })
@@ -191,8 +170,8 @@ describe('two devices submitting at the same moment', () => {
     expect(results.filter((result) => result.ok)).toHaveLength(1)
     expect(results.filter((result) => !result.ok)).toEqual([{ ok: false, reason: "It is Dad's turn, not Mike's." }])
     const seen = await auctionOn(onMikesLaptop, turnsTaken(2))
-    expect(seen.auction.sold).toEqual([{ lotId: lots2026[0], playerId: dad.id, price: 5 }])
-    expect(seen.auction.bidding).toMatchObject({ lotId: lots2026[1], highBid: null, turnPlayerId: dad.id })
+    expect(seen.auction.sold).toEqual([{ lotId: LOTS_2026[0], playerId: dad.id, price: 5 }])
+    expect(seen.auction.bidding).toMatchObject({ lotId: LOTS_2026[1], highBid: null, turnPlayerId: dad.id })
   })
 })
 

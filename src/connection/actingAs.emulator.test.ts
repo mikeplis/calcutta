@@ -1,25 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { bracketFor } from '../bracket/bracket'
 import { turnTakerOn } from '../screens/auction/turnTaker'
 import { shutDownDevices, startDevice } from '../testing/devices'
+import { auctionOnAdminDevice, turnsTaken } from '../testing/auctions'
+import { LOTS_2026 } from '../testing/lots'
 import { auctionOn } from '../testing/watching'
-import { connectDevice, type OpenAuction, type OpenView } from './connection'
+import { connectDevice, type OpenAuction } from './connection'
 
 afterEach(shutDownDevices)
-
-const lots2026 = bracketFor(2026)?.lots.map((lot) => lot.id) ?? []
-
-/** An auction of the 2026 lots, open on the device of the admin who created it. */
-async function auctionOnAdminDevice() {
-  const admin = connectDevice(startDevice())
-  const created = await admin.createAuction({ name: 'Rehearsal', startingBalance: 100, tournamentYear: 2026 })
-  if (!created.ok) throw new Error(created.reason)
-  return { auctionId: created.auctionId, onAdminDevice: admin.openAuction(created.auctionId) }
-}
-
-/** How many bids and passes a device has seen. */
-const turnsTaken = (count: number) => (view: OpenView) =>
-  view.auction.history.filter((entry) => entry.type !== 'sold').length === count
 
 describe('an admin running a whole auction alone', () => {
   it('sells every lot to three players the admin added, from the one admin device', async () => {
@@ -58,8 +45,8 @@ describe('an admin running a whole auction alone', () => {
     const { auction } = view
     expect(auction.stage).toBe('complete')
     expect(auction.bidding).toBeNull()
-    expect(lots2026).toHaveLength(52)
-    expect(auction.sold.map((lot) => lot.lotId)).toEqual(lots2026)
+    expect(LOTS_2026).toHaveLength(52)
+    expect(auction.sold.map((lot) => lot.lotId)).toEqual(LOTS_2026)
     expect(auction.sold.every((lot) => lot.price === 1)).toBe(true)
     // 52 lots at $1 each, shared as evenly as three players can share them.
     expect(auction.players.map((player) => player.lots.length).sort()).toEqual([17, 17, 18])
@@ -111,8 +98,8 @@ describe('an admin who is also a player', () => {
       const seen = await auctionOn(device, turnsTaken(2))
       expect(seen.auction.bidding).toMatchObject({ highBid: { playerId: dad.id, amount: 6 }, turnPlayerId: mike.id })
       expect(seen.auction.history).toEqual([
-        { type: 'bid', lotId: lots2026[0], playerId: mike.id, amount: 5, byAdmin: false },
-        { type: 'bid', lotId: lots2026[0], playerId: dad.id, amount: 6, byAdmin: true },
+        { type: 'bid', lotId: LOTS_2026[0], playerId: mike.id, amount: 5, byAdmin: false },
+        { type: 'bid', lotId: LOTS_2026[0], playerId: dad.id, amount: 6, byAdmin: true },
       ])
     }
     // Each device is still who it was.
@@ -127,8 +114,8 @@ describe('an admin who is also a player', () => {
     expect(await onAdminDevice.submit({ type: 'passed', playerId: dad.id, byAdmin: true })).toEqual({ ok: true })
 
     const seen = await auctionOn(onDadsDevice, turnsTaken(2))
-    expect(seen.auction.sold).toEqual([{ lotId: lots2026[0], playerId: mike.id, price: 5 }])
-    expect(seen.auction.history.at(-2)).toEqual({ type: 'passed', lotId: lots2026[0], playerId: dad.id, byAdmin: true })
+    expect(seen.auction.sold).toEqual([{ lotId: LOTS_2026[0], playerId: mike.id, price: 5 }])
+    expect(seen.auction.history.at(-2)).toEqual({ type: 'passed', lotId: LOTS_2026[0], playerId: dad.id, byAdmin: true })
   })
 
   it('cannot act as a player whose turn it is not', async () => {

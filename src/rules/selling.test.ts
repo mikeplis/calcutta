@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { after, bid, pass, table } from '../testing/table'
 
 describe('selling a lot', () => {
-  it('happens as soon as everyone but the high bidder has passed', () => {
+  it('happens as soon as everyone but the holder of the high bid has passed', () => {
     expect(after([...table(3), bid('Dad', 5), pass('Mike'), pass('Sue')]).sold).toEqual([
       'east-14-15-16 to Dad for $5',
     ])

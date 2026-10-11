@@ -1,4 +1,4 @@
-// Where each player stands on the current lot, for the player list. No React
+// Each player's part in the bidding on the current lot, for the player list. No React
 // here, so it can be tested with action lists.
 
 import type { Bidding, Player } from '../../rules/auction'
@@ -10,14 +10,14 @@ import type { Bidding, Player } from '../../rules/auction'
  * - `cannotBid`: this player cannot afford the minimum bid, so is out for the lot.
  * - `in`: this player can still bid and is waiting for their turn.
  */
-export type Standing = 'turn' | 'highBid' | 'passed' | 'cannotBid' | 'in'
+export type PlayerStatus = 'turn' | 'highBid' | 'passed' | 'cannotBid' | 'in'
 
-/** Every player's standing on the lot being sold, by player ID. */
-export function standings(players: readonly Player[], bidding: Bidding): Map<string, Standing> {
-  return new Map(players.map((player) => [player.id, standingOf(player, bidding)]))
+/** Every player's status on the lot being sold, by player ID. */
+export function playerStatuses(players: readonly Player[], bidding: Bidding): Map<string, PlayerStatus> {
+  return new Map(players.map((player) => [player.id, statusOf(player, bidding)]))
 }
 
-function standingOf(player: Player, bidding: Bidding): Standing {
+function statusOf(player: Player, bidding: Bidding): PlayerStatus {
   if (player.id === bidding.turnPlayerId) return 'turn'
   if (player.id === bidding.highBid?.playerId) return 'highBid'
   if (!bidding.outPlayerIds.includes(player.id)) return 'in'

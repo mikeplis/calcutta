@@ -5,8 +5,8 @@ import { connection } from '../connection/thisDevice'
 import { replaceAddress } from './navigation'
 
 /**
- * The auction at a link, kept current. `view` is what to draw, and `auction`
- * is what to send actions back through. Screens hold no auction state beyond
+ * The auction at a link, kept current. `view` is what to draw, and
+ * `onThisDevice` is what to send actions back through. Screens hold no auction state beyond
  * this.
  *
  * `adminKey` is the key in the address when the admin link was opened. It is
@@ -16,13 +16,13 @@ import { replaceAddress } from './navigation'
 export function useAuction(
   auctionId: string,
   adminKey: string | null = null,
-): { view: AuctionView; auction: OpenAuction } {
-  const auction = connection.openAuction(auctionId)
-  const view = useSyncExternalStore(auction.subscribe, auction.current)
+): { view: AuctionView; onThisDevice: OpenAuction } {
+  const onThisDevice = connection.openAuction(auctionId)
+  const view = useSyncExternalStore(onThisDevice.subscribe, onThisDevice.current)
   useEffect(() => {
     if (adminKey === null) return
     connection.openAuction(auctionId, adminKey)
     replaceAddress(auctionPath(auctionId))
   }, [auctionId, adminKey])
-  return { view, auction }
+  return { view, onThisDevice }
 }

@@ -1,4 +1,4 @@
-import { bracketFor, lotName } from '../../bracket/bracket'
+import { lotNameIn } from '../../bracket/bracket'
 import type { Auction } from '../../rules/auction'
 import { Section } from '../components/ui'
 import { historyLines, turnsByLot } from './historyLines'
@@ -11,11 +11,7 @@ import { historyLines, turnsByLot } from './historyLines'
  */
 export function ActionHistory(props: { auction: Auction }) {
   const { auction } = props
-  const lots = bracketFor(auction.tournamentYear)?.lots ?? []
-  const nameOfLot = (lotId: string) => {
-    const lot = lots.find((each) => each.id === lotId)
-    return lot !== undefined ? lotName(lot) : lotId
-  }
+  const nameOfLot = (lotId: string) => lotNameIn(auction.tournamentYear, lotId)
   const turns = turnsByLot(historyLines(auction, nameOfLot))
   if (turns.length === 0) return null
 

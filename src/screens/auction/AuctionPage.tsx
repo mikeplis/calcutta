@@ -22,49 +22,50 @@ import { useTurnSound } from './turnSound'
  * screens, so the current lot, the high bid and the bid controls all sit
  * above the fold. The player list and the history follow below.
  */
-export function AuctionPage(props: { view: OpenView; auction: OpenAuction }) {
-  const { auction: details, me } = props.view
-  const { bidding } = details
-  const sale = useSaleMoment(details.sold)
+export function AuctionPage(props: { view: OpenView; onThisDevice: OpenAuction }) {
+  const { onThisDevice } = props
+  const { auction, me } = props.view
+  const { bidding, players, tournamentYear } = auction
+  const sale = useSaleMoment(auction.sold)
   const myTurn = bidding !== null && me.player?.id === bidding.turnPlayerId
   // Every bid, pass and sale adds to the history, so no two turns share a length.
-  useTurnSound(myTurn ? String(details.history.length) : null)
+  useTurnSound(myTurn ? String(auction.history.length) : null)
   // There is always a lot up while the stage is `bidding`.
   if (bidding === null) return null
 
-  const lotCount = bracketFor(details.tournamentYear)?.lots.length
-  const lotNumber = details.sold.length + 1
+  const lotCount = bracketFor(tournamentYear)?.lots.length
+  const lotNumber = auction.sold.length + 1
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-3 px-4 py-3">
       <header className="flex items-baseline justify-between gap-3">
-        <h1 className="min-w-0 text-lg font-semibold break-words">{details.name}</h1>
+        <h1 className="min-w-0 text-lg font-semibold break-words">{auction.name}</h1>
         {lotCount !== undefined && (
           <p className="shrink-0 text-sm text-slate-400 tabular-nums">
-            Lot {lotNumber} of {lotCount} · {lotCount - details.sold.length} left
+            Lot {lotNumber} of {lotCount} · {lotCount - auction.sold.length} left
           </p>
         )}
       </header>
-      <UndoNotice details={details} />
+      <UndoNotice auction={auction} />
       {sale !== null ? (
         // A sale holds the page for a moment. The next lot and its controls wait behind it.
-        <SaleMoment tournamentYear={details.tournamentYear} sale={sale} players={details.players} />
+        <SaleMoment tournamentYear={tournamentYear} sale={sale} players={players} />
       ) : (
         <>
           <section className="flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-3">
-            <CurrentLot tournamentYear={details.tournamentYear} lotId={bidding.lotId} />
+            <CurrentLot tournamentYear={tournamentYear} lotId={bidding.lotId} />
             <div className="border-t border-slate-800 pt-3">
-              <BiddingStatus players={details.players} bidding={bidding} me={me} />
+              <BiddingStatus players={players} bidding={bidding} me={me} />
             </div>
           </section>
-          <TurnControls auction={props.auction} players={details.players} bidding={bidding} me={me} />
+          <TurnControls onThisDevice={onThisDevice} players={players} bidding={bidding} me={me} />
         </>
       )}
-      <UndoControl auction={props.auction} details={details} me={me} />
-      <PlayerList tournamentYear={details.tournamentYear} players={details.players} bidding={bidding} me={me} />
-      <SoldLots tournamentYear={details.tournamentYear} sold={details.sold} players={details.players} me={me} />
-      <ActionHistory auction={details} />
-      <DeviceIdentity auction={props.auction} players={details.players} me={me} />
+      <UndoControl onThisDevice={onThisDevice} auction={auction} me={me} />
+      <PlayerList tournamentYear={tournamentYear} players={players} bidding={bidding} me={me} />
+      <SoldLots tournamentYear={tournamentYear} sold={auction.sold} players={players} me={me} />
+      <ActionHistory auction={auction} />
+      <DeviceIdentity onThisDevice={onThisDevice} players={players} me={me} />
     </main>
   )
 }

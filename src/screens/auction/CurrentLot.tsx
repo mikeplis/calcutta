@@ -1,4 +1,5 @@
-import { bracketFor, lotName, type Lot, type LotEntry, type Team } from '../../bracket/bracket'
+import { lotIn, lotName, teamsInEntry, type Lot, type LotEntry } from '../../bracket/bracket'
+import { TeamLine } from '../components/TeamLine'
 
 /** What kind of lot this is, when it is more than one plain team. */
 function kindOf(lot: Lot): string | null {
@@ -9,7 +10,7 @@ function kindOf(lot: Lot): string | null {
 
 /** The lot being sold now, with every team in it. */
 export function CurrentLot(props: { tournamentYear: number; lotId: string }) {
-  const lot = bracketFor(props.tournamentYear)?.lots.find((each) => each.id === props.lotId)
+  const lot = lotIn(props.tournamentYear, props.lotId)
   if (lot === undefined) return <h2 className="text-xl font-semibold break-words">{props.lotId}</h2>
   const kind = kindOf(lot)
 
@@ -21,7 +22,7 @@ export function CurrentLot(props: { tournamentYear: number; lotId: string }) {
       </div>
       <ul className="flex flex-col gap-1.5">
         {lot.entries.map((entry) => (
-          <Entry key={entry.kind === 'team' ? entry.team.id : entry.teams[0].id} entry={entry} />
+          <Entry key={teamsInEntry(entry)[0].id} entry={entry} />
         ))}
       </ul>
     </div>
@@ -45,19 +46,5 @@ function Entry(props: { entry: LotEntry }) {
         <TeamLine key={team.id} team={team} />
       ))}
     </li>
-  )
-}
-
-function TeamLine(props: { team: Team }) {
-  const { team } = props
-  return (
-    <div className="flex items-center gap-2">
-      <span className="w-5 shrink-0 text-right text-sm text-slate-400 tabular-nums">{team.seed}</span>
-      <img src={team.logoUrl} alt="" className="size-6 shrink-0 object-contain" />
-      <span className="min-w-0 flex-1 leading-tight font-medium break-words">{team.name}</span>
-      <span className="max-w-[45%] shrink-0 text-right text-xs leading-tight text-slate-400">
-        {team.record} · {team.conference}
-      </span>
-    </div>
   )
 }

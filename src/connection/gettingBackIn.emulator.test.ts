@@ -1,18 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { shutDownDevices, startDevice } from '../testing/devices'
+import { createdAuction, names, PLIS_FAMILY } from '../testing/auctions'
 import { auctionOn, seenOn } from '../testing/watching'
 import { connectDevice, type OpenView } from './connection'
 
 afterEach(shutDownDevices)
-
-const details = { name: 'Plis family', startingBalance: 100, tournamentYear: 2026 }
-
-async function createdAuction(device = startDevice(), auctionDetails = details) {
-  const connection = connectDevice(device)
-  const result = await connection.createAuction(auctionDetails)
-  if (!result.ok) throw new Error(result.reason)
-  return { device, connection, auctionId: result.auctionId, adminKey: result.adminKey }
-}
 
 /** A device that opened the auction link and joined under `name`. */
 async function joinedDevice(auctionId: string, name: string) {
@@ -20,10 +12,6 @@ async function joinedDevice(auctionId: string, name: string) {
   const joined = await connectDevice(device).openAuction(auctionId).join(name)
   if (!joined.ok) throw new Error(joined.reason)
   return device
-}
-
-function names(view: OpenView): string[] {
-  return view.auction.players.map((player) => player.name)
 }
 
 const hasPlayers = (count: number) => (view: OpenView) => view.auction.players.length === count
@@ -280,7 +268,7 @@ describe('opening the admin link', () => {
 
   it('makes the device the admin of that auction only', async () => {
     const family = await createdAuction()
-    const work = await createdAuction(startDevice(), { ...details, name: 'Work friends' })
+    const work = await createdAuction(startDevice(), { ...PLIS_FAMILY, name: 'Work friends' })
     const laptop = connectDevice(startDevice())
     await auctionOn(laptop.openAuction(family.auctionId, family.adminKey), (view) => view.me.isAdmin)
 
@@ -297,7 +285,7 @@ describe('the recent auctions of a device', () => {
 
   it('list each auction the device has opened, with its name and when, most recent first', async () => {
     const family = await createdAuction()
-    const work = await createdAuction(startDevice(), { ...details, name: 'Work friends' })
+    const work = await createdAuction(startDevice(), { ...PLIS_FAMILY, name: 'Work friends' })
     let time = Date.UTC(2026, 2, 15, 19, 0)
     const connection = connectDevice({ ...startDevice(), now: () => time })
 
@@ -326,7 +314,7 @@ describe('the recent auctions of a device', () => {
 
   it('list an auction once however often it is opened, moved to the top', async () => {
     const family = await createdAuction()
-    const work = await createdAuction(startDevice(), { ...details, name: 'Work friends' })
+    const work = await createdAuction(startDevice(), { ...PLIS_FAMILY, name: 'Work friends' })
     let time = 1000
     const phone = { ...startDevice(), now: () => time }
 

@@ -1,25 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { shutDownDevices, startDevice } from '../testing/devices'
+import { auctionOnAdminDevice, names } from '../testing/auctions'
 import { auctionOn } from '../testing/watching'
 import { connectDevice, type OpenAuction, type OpenView } from './connection'
 
 afterEach(shutDownDevices)
 
-/** A new auction, open on the device that created it, which is its admin. */
-async function auctionOnAdminDevice() {
-  const connection = connectDevice(startDevice())
-  const result = await connection.createAuction({ name: 'Plis family', startingBalance: 100, tournamentYear: 2026 })
-  if (!result.ok) throw new Error(result.reason)
-  return { auctionId: result.auctionId, onAdminDevice: connection.openAuction(result.auctionId) }
-}
-
 /** The same auction on a device that has never seen it. */
 function onNewDevice(auctionId: string): OpenAuction {
   return connectDevice(startDevice()).openAuction(auctionId)
-}
-
-function names(view: OpenView): string[] {
-  return view.auction.players.map((player) => player.name)
 }
 
 const has = (count: number) => (view: OpenView) => view.auction.players.length === count

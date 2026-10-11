@@ -1,9 +1,10 @@
-import { amountTyped, quickBids } from './quickBids'
+import { amountTyped } from '../amountTyped'
+import { quickBids } from './quickBids'
 
 /**
  * The quick buttons under the bid box. Each puts an amount in the box; the
  * player still sends it with Bid or Open. A button that would leave the box
- * as it is cannot be tapped on a raise, which is how a player at their
+ * as it is cannot be tapped once the lot has a bid, which is how a player at their
  * balance sees there is no more to add.
  */
 export function QuickBidButtons(props: {

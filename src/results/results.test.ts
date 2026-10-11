@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { bracketFor, teamsIn } from '../bracket/bracket'
 import { savedFeed, type SavedFeed } from './fixtures/feeds'
-import { resultsFromFeed, teamIn, UnreadableFeed, type DecidedGames, type TeamResult } from './results'
+import { readFeed, resultsFrom, teamIn, UnreadableFeed, type DecidedGames, type TeamResult } from './results'
 
 function bracket2026() {
   const bracket = bracketFor(2026)
@@ -9,7 +9,11 @@ function bracket2026() {
   return bracket
 }
 
-const read = (moment: SavedFeed) => resultsFromFeed(savedFeed(moment), bracket2026())
+/** The reader from end to end: the results a feed response and any corrections come to. */
+const resultsOf = (feed: unknown, corrections: DecidedGames = {}) =>
+  resultsFrom(bracket2026(), readFeed(feed, bracket2026()), corrections)
+
+const read = (moment: SavedFeed) => resultsOf(savedFeed(moment))
 
 describe('before any game', () => {
   it('gives every team in the bracket no wins and does not eliminate it', () => {
@@ -153,7 +157,7 @@ describe('a game decided without being played', () => {
       for (const team of game.teams) team.score = null
     })
 
-    const { teams } = resultsFromFeed(feed, bracket2026())
+    const { teams } = resultsOf(feed)
 
     expect(teams['st-johns-ny'].roundsWon).toEqual([1, 2])
     expect(teams['uni']).toEqual({ roundsWon: [], eliminated: true, lostPlayIn: false })
@@ -170,20 +174,20 @@ describe('a team in the feed that is not in the bracket', () => {
   })
 
   it('is reported as an error, once', () => {
-    const { errors } = resultsFromFeed(feed, bracket2026())
+    const { errors } = resultsOf(feed)
 
     expect(errors).toEqual(['The feed has a team "saint-johns" that is not in the 2026 bracket.'])
   })
 
   it('gets no results of its own, and the bracket team it should have been is left as not played', () => {
-    const { teams } = resultsFromFeed(feed, bracket2026())
+    const { teams } = resultsOf(feed)
 
     expect(teams['saint-johns']).toBeUndefined()
     expect(teams['st-johns-ny']).toEqual({ roundsWon: [], eliminated: false, lostPlayIn: false })
   })
 
   it('does not stop the teams it played from getting their results', () => {
-    const { teams } = resultsFromFeed(feed, bracket2026())
+    const { teams } = resultsOf(feed)
 
     // St. John's beat Northern Iowa and Kansas, then lost to Duke.
     expect(teams['uni'].eliminated).toBe(true)
@@ -200,14 +204,14 @@ describe('a response that is not a bracket', () => {
     ['a championship with no games', { championships: [{ games: [] }] }],
     ['games with no teams listed', { championships: [{ games: [{ bracketPositionId: 201 }] }] }],
   ])('is refused when it is %s', (_what, response) => {
-    expect(() => resultsFromFeed(response, bracket2026())).toThrow(UnreadableFeed)
+    expect(() => resultsOf(response)).toThrow(UnreadableFeed)
   })
 })
 
 describe('a correction', () => {
   it('decides a game the feed has not decided', () => {
     // Game 203 is St. John's against Northern Iowa, unplayed at this moment.
-    const { teams, errors } = resultsFromFeed(savedFeed('mid-round1-live'), bracket2026(), {
+    const { teams, errors } = resultsOf(savedFeed('mid-round1-live'), {
       '203': { winner: 'uni', loser: 'st-johns-ny' },
     })
 
@@ -218,7 +222,7 @@ describe('a correction', () => {
 
   it('is used in place of what the feed says about that game', () => {
     // The feed has Michigan beating UConn in game 701, the championship game.
-    const { teams } = resultsFromFeed(savedFeed('complete'), bracket2026(), {
+    const { teams } = resultsOf(savedFeed('complete'), {
       '701': { winner: 'uconn', loser: 'michigan' },
     })
 
@@ -227,7 +231,7 @@ describe('a correction', () => {
   })
 
   it('changes nothing about any other game', () => {
-    const corrected = resultsFromFeed(savedFeed('complete'), bracket2026(), {
+    const corrected = resultsOf(savedFeed('complete'), {
       '701': { winner: 'uconn', loser: 'michigan' },
     })
 
@@ -238,7 +242,7 @@ describe('a correction', () => {
   })
 
   it('of a play-in game eliminates the loser and gives the winner no win', () => {
-    const { teams } = resultsFromFeed(savedFeed('before-any-game'), bracket2026(), {
+    const { teams } = resultsOf(savedFeed('before-any-game'), {
       '101': { winner: 'umbc', loser: 'howard' },
     })
 
@@ -247,7 +251,7 @@ describe('a correction', () => {
   })
 
   it('that names a team not in the bracket is reported and left out', () => {
-    const { teams, errors } = resultsFromFeed(savedFeed('before-any-game'), bracket2026(), {
+    const { teams, errors } = resultsOf(savedFeed('before-any-game'), {
       '203': { winner: 'northern-iowa', loser: 'st-johns-ny' },
     })
 
@@ -256,7 +260,7 @@ describe('a correction', () => {
   })
 
   it('stored under something that is not a game number is reported and left out', () => {
-    const { teams, errors } = resultsFromFeed(savedFeed('before-any-game'), bracket2026(), {
+    const { teams, errors } = resultsOf(savedFeed('before-any-game'), {
       'round-1': { winner: 'uni', loser: 'st-johns-ny' },
     })
 
@@ -265,7 +269,7 @@ describe('a correction', () => {
   })
 
   it('that is not a winner and a loser is reported and left out', () => {
-    const { teams, errors } = resultsFromFeed(savedFeed('before-any-game'), bracket2026(), {
+    const { teams, errors } = resultsOf(savedFeed('before-any-game'), {
       '203': 'uni',
     } as unknown as DecidedGames)
 

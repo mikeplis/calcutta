@@ -10,7 +10,7 @@ import { useResults } from './useResults'
  * teams still alive and the champion owner. The results are always those of
  * the bracket's year, which is the auction's own tournament year.
  */
-export function Standings(props: { auction: Auction; bracket: Bracket }) {
+export function TournamentSections(props: { auction: Auction; bracket: Bracket }) {
   const results = useResults(props.bracket.year)
   // Until the first results arrive there are no points or statuses to show, only that they are on their way.
   const leaderboard =

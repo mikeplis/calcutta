@@ -12,7 +12,7 @@ import { useAuction } from './useAuction'
  * the auction, so every stage shares the one link.
  */
 export function AuctionScreen(props: { auctionId: string; adminKey: string | null }) {
-  const { view, auction } = useAuction(props.auctionId, props.adminKey)
+  const { view, onThisDevice } = useAuction(props.auctionId, props.adminKey)
 
   switch (view.status) {
     case 'loading':
@@ -39,17 +39,17 @@ export function AuctionScreen(props: { auctionId: string; adminKey: string | nul
     case 'open':
       switch (view.auction.stage) {
         case 'lobby':
-          return <LobbyScreen view={view} auction={auction} />
+          return <LobbyScreen view={view} onThisDevice={onThisDevice} />
         case 'bidding':
           // A device that is nobody here is asked who it is before it sees the
           // auction. The admin is never asked: they may be running it without playing.
           if (view.me.player === null && !view.me.isAdmin && !view.me.isSpectator) {
-            return <AuctionStartedScreen view={view} auction={auction} onWatch={() => auction.watch()} />
+            return <AuctionStartedScreen view={view} onThisDevice={onThisDevice} />
           }
-          return <AuctionPage view={view} auction={auction} />
+          return <AuctionPage view={view} onThisDevice={onThisDevice} />
         case 'complete':
           // Nobody is asked who they are here: the outcome is for any visitor.
-          return <AuctionCompleteScreen view={view} auction={auction} />
+          return <AuctionCompleteScreen view={view} onThisDevice={onThisDevice} />
       }
   }
 }

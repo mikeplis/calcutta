@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { amountTyped, quickBids } from './quickBids'
+import { quickBids } from './quickBids'
 
 type Turn = Parameters<typeof quickBids>[0]
 
 const amounts = (turn: Turn) => quickBids(turn).map((quick) => quick.amount)
 const labels = (turn: Turn) => quickBids(turn).map((quick) => quick.label)
 
-describe('quick buttons on a raise', () => {
+describe('quick buttons once the lot has a bid', () => {
   it('add $1, $5, $10 and $25 to the bid in the box', () => {
     const turn = { opening: false, typed: '11', minimumBid: 11, balance: 100 }
 
@@ -53,21 +53,5 @@ describe('quick buttons during opening', () => {
 
   it('offer one button to a player with one dollar', () => {
     expect(labels({ opening: true, typed: '1', minimumBid: 1, balance: 1 })).toEqual(['$1'])
-  })
-})
-
-describe('the amount typed in the bid box', () => {
-  it('is the number typed', () => {
-    expect(amountTyped('12')).toBe(12)
-    expect(amountTyped(' 12 ')).toBe(12)
-  })
-
-  it('is not a number when the box is empty, so the rules refuse it', () => {
-    expect(amountTyped('')).toBeNaN()
-    expect(amountTyped('  ')).toBeNaN()
-  })
-
-  it('keeps a fraction as typed, so the rules refuse it', () => {
-    expect(amountTyped('12.5')).toBe(12.5)
   })
 })
