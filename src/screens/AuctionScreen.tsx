@@ -1,5 +1,6 @@
 import { RECENT_AUCTIONS_PATH } from '../connection/links'
 import { AuctionPage } from './auction/AuctionPage'
+import { useSoundArmedByTouch } from './auction/turnSound'
 import { AuctionCompleteScreen } from './AuctionCompleteScreen'
 import { AuctionStartedScreen } from './AuctionStartedScreen'
 import { goTo } from './navigation'
@@ -13,6 +14,8 @@ import { useAuction } from './useAuction'
  */
 export function AuctionScreen(props: { auctionId: string; adminKey: string | null }) {
   const { view, onThisDevice } = useAuction(props.auctionId, props.adminKey)
+  // From the lobby on, so the turn sound works for a player who never touches the auction page.
+  useSoundArmedByTouch()
 
   switch (view.status) {
     case 'loading':

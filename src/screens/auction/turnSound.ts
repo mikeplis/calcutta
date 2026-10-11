@@ -11,7 +11,7 @@ function audio(): AudioContext | null {
   return context
 }
 
-/** Wakes the audio on a touch, which is the only time a browser allows it. */
+/** Wakes the audio while the person is touching the page, which is the only time a browser allows it. */
 function wake() {
   try {
     const waking = audio()
@@ -50,16 +50,34 @@ function ding() {
 }
 
 /**
+ * What counts as the person touching the page. A browser lets a page start
+ * making sound only while one of these is being handled, and for a finger
+ * that is the end of the touch and the click after it, not its start.
+ */
+const TOUCHES = ['pointerup', 'touchend', 'click', 'keydown'] as const
+
+/**
+ * Lets this device make the turn sound later, from the first time the person
+ * touches the page. Everything at an auction's link uses it, the lobby
+ * included, so the tap that joined or chose a player is enough: a player who
+ * then only watches still hears their first turn.
+ */
+export function useSoundArmedByTouch() {
+  useEffect(() => {
+    for (const touch of TOUCHES) window.addEventListener(touch, wake)
+    return () => {
+      for (const touch of TOUCHES) window.removeEventListener(touch, wake)
+    }
+  }, [])
+}
+
+/**
  * Plays a sound on this device when its player's turn begins. `turn` names
  * the turn while it is this device's player's, and is null while it is not.
  * It must differ from one turn to the next, so two turns in a row both sound.
+ * Silent until `useSoundArmedByTouch` has seen a touch.
  */
 export function useTurnSound(turn: string | null) {
-  useEffect(() => {
-    window.addEventListener('pointerdown', wake)
-    return () => window.removeEventListener('pointerdown', wake)
-  }, [])
-
   useEffect(() => {
     if (turn !== null) ding()
   }, [turn])
