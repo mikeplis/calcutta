@@ -2,7 +2,7 @@
 
 An app for running a March Madness Calcutta. A group of people bid play money for ownership of tournament teams in a live auction, each from their own phone or computer, then follow a leaderboard as the tournament plays out.
 
-This branch is V2, a rebuild in progress. So far an admin can create an auction and players can join its lobby. The plan is in `.scratch/calcutta-v2/spec.md` and the vocabulary is in `GLOSSARY.md`. V1 is kept under the `v1` git tag.
+This branch is V2, a rebuild. An admin creates an auction and shares its link, players join the lobby and bid from their own devices, and once the last lot sells the same link shows the leaderboard from the tournament's results. What is left before the 2027 tournament is a dry run with real people. The spec is `.scratch/calcutta-v2/spec.md` and the vocabulary is in `GLOSSARY.md`. V1 is kept under the `v1` git tag.
 
 ## Requirements
 
@@ -60,7 +60,7 @@ The auction is built by submitting ordinary actions through the auction connecti
 
 Results come from the public NCAA bracket feed. A browser cannot call the feed, so the `bracketFeed` Cloud Function in `functions/` relays it, and Hosting sends `/api/bracket-feed/<year>` to that function. Under `npm run dev` the same path goes straight to the feed through Vite's proxy.
 
-The app stores a year's results in the Firestore document `results/<year>`, and every auction of that year shares them. A stored copy younger than ten minutes is reused. If a fetch fails, the app shows the stored copy with its age.
+The app stores a year's results in the Firestore document `results/<year>`, and every auction of that year shares them. A stored copy younger than ten minutes is reused. If a fetch fails, the app shows the stored copy with its age. The Refresh button always fetches from the feed: it asks the relay at an address Hosting's cache has not seen, where an ordinary fetch may be answered from that cache for up to 30 seconds.
 
 The feed has two sources, and `functions/relay.js` tries them in order: a community proxy, then NCAA's own server. Neither is documented and either can stop working. If both do, change `SOURCES` in that file.
 
@@ -104,7 +104,7 @@ To find a game's number, open `/api/bracket-feed/<year>` on the live site and se
 
 The correction shows the next time a device loads results, with no wait for a fetch. It replaces what the feed says about that one game and nothing else. If the wrong team advanced in the feed, correct the later games too. Delete the game's entry from `corrections` to go back to the feed.
 
-A correction with an unknown team ID or game number is ignored. The results then carry an error that says which correction is wrong.
+A correction with an unknown team ID or game number is ignored. The results page then says so in a line under the age of the results, naming the correction that is wrong, and the browser console logs it. A team in the feed that matches no team ID in the bracket is reported the same way.
 
 ## Deploying
 

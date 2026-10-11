@@ -32,28 +32,33 @@ This branch is V2, a rebuild. V1 is reachable through the `v1` git tag only and 
 - Screens have no component tests, so there is no jsdom or React Testing Library
 
 ## Architecture
-Built so far:
+Pure modules are tested at seam 1 and the connection and stored results at seam 2. When a ticket adds a module, record its directory here.
 
-- `src/rules/auction.ts` — the auction rules module, pure. `auctionFrom(actions)` returns the auction as it stands and `judge(actions, action)` says whether one more action is legal, with the reason if not. Both run the same `step`, so add a new kind of action by adding it to the `Action` type and giving `step` a case for it.
+- `src/rules/` — pure.
+  - `auction.ts` — the auction rules module. `auctionFrom(actions, lots)` returns the auction as it stands and `judge(actions, action, lots)` says whether one more action is legal, with the reason if not. `lots` is the lot IDs in selling order. Both run the same `step`, so add a new kind of action by adding it to the `Action` type and giving `step` a case for it.
+  - `outcome.ts` — `auctionOutcome(auction, lots)`: who owns each lot and what each player spent, for the results page.
+- `src/bracket/` — pure. `bracket.ts` gives `bracketFor(year)`, the teams and the lots in selling order, from `years/<year>.json`. `npm run bracket -- <year>` writes that file. Look a lot up by its ID with `lotIn` and `lotNameIn`.
 - `src/connection/` — the auction connection module, the only thing screens use to reach an auction. It owns the device's memory and all Firestore reads and writes.
   - `connection.ts` — `connectDevice({ firestore, memory })` gives `createAuction` and `openAuction(auctionId)`. An open auction has `current()`, `subscribe()`, `join(name)` and `submit(action)`. An auction is the document `auctions/<id>`, holding `actions` and `adminKey`. Who the device is never touches the auction: `choosePlayer(playerId)`, `watch()` and `chooseAgain()` write to the device's memory only, `openAuction(auctionId, adminKey)` makes the device the admin when the key is the auction's own, and `recentAuctions()` lists the auctions the device has visited. A reload in an emulator test is `connectDevice` called again on the same device.
+  - A subscribed device sends a bid, a pass or an undo for the list it is showing, and the transaction refuses it if the list has grown since. Lobby actions are judged by the rules alone. A device that is not subscribed is showing nothing, so in an emulator test use `openOn` from `src/testing/watching.ts` when the test is about what a device had seen.
   - `links.ts` — pure. The auction link is `/a/<id>` and the admin link adds `?admin=<key>`. The recent auctions page is `/recent`. `pageAt` says which page an address shows.
   - `deviceMemory.ts` — what a device remembers, shaped like `localStorage`.
-  - `thisDevice.ts` — the one `connection` for the real browser and the real Firebase project. Only screens import it.
-- `src/screens/` — thin. They draw what the connection gives them through `useAuction(auctionId)` and send actions back, and hold no auction state. `AuctionScreen` picks the screen for the auction's stage. `navigation.ts` stands in for a router.
+  - `firebaseProject.ts` — pure. The real project's config, the emulator's project ID, and `emulatorAt(address)` for a `host:port`.
+  - `thisDevice.ts` — the one `connection` for the real browser and the real Firebase project. Screens import `connection` from it, and `results/thisDevice.ts` shares its `firestore`. Nothing else imports it.
 - `src/results/` — tournament results.
-  - `results.ts` — pure. The results reader: `resultsFromFeed(feed, bracket, corrections?)` gives `Results`, which is `teams[teamId] = { roundsWon, eliminated, lostPlayIn }` plus `errors`. `teamIn(entry, results)` gives the team a lot entry has come down to, which for a play-in slot is the play-in winner or null. Tested against the saved feeds in `fixtures/`.
+  - `results.ts` — pure. The results reader in two halves: `readFeed(feed, bracket)` gives the decided games, and `resultsFrom(bracket, reading, corrections?)` gives `Results`, which is `teams[teamId] = { roundsWon, eliminated, lostPlayIn }` plus `errors`. `teamIn(entry, results)` gives the team a lot entry has come down to, which for a play-in slot is the play-in winner or null. Tested against the saved feeds in `fixtures/`.
+  - `relay.ts` — pure apart from `fetch`. `relayPath(year, { freshAt })` is where the app asks for the feed. A forced fetch uses a path Hosting's CDN has never seen.
   - `storedResults.ts` — `storedResults({ firestore }).resultsFor(year, { force })` reuses the copy in `results/<year>` if it is younger than ten minutes and otherwise fetches through the relay. It never writes the document's `corrections` field, which a developer fills in by hand. Tested at seam 2. Those tests share the one document `results/2026` and clear it before each test.
   - `thisDevice.ts` — the one `results` store for the real browser. Only screens import it.
+- `src/leaderboard/` — pure. `leaderboardFor(auction, bracket, results)` gives the ranked players with ties, each player's teams with points and status, the teams still alive with owners, and the champion owner.
+- `src/screens/` — thin. They draw what the connection gives them through `useAuction(auctionId)` and send actions back, and hold no auction state. `AuctionScreen` picks the screen for the auction's stage. `navigation.ts` stands in for a router. In a screen, `auction` is the auction as it stands and `onThisDevice` is the `OpenAuction` that actions go back through.
+  - `auction/` — the auction page, `AuctionPage.tsx`, and one file for each part of it.
+  - `results/` — the results page's sections: the leaderboard, the teams still alive, the players' spending and the lots.
+  - `components/` — what several screens share.
+  - Wording and arithmetic that a screen needs live beside it in a `.ts` file with no React, tested at seam 1: `quickBids.ts`, `turnTaker.ts`, `historyLines.ts`, `playerStatus.ts`, `problems.ts`.
+- `src/filling/` — `filledAuction` (pure) decides the actions of a complete auction, and `fillAuction` submits them through the connection. `npm run fill-auction` runs it (`scripts/fill-auction.ts`). The app never does.
 - `functions/` — the `bracketFeed` Cloud Function, plain JavaScript with its own `package.json`. `relay.js` fetches the NCAA feed and `index.js` serves it at `/api/bracket-feed/<year>`. Never deploy it. Only the user does.
-- `src/testing/` — emulator test helpers: simulated devices (`devices.ts`) and waiting for a device to see something (`watching.ts`).
-
-Still to come, named by the spec:
-
-- The leaderboard module — pure.
-- Bracket data — one bracket per tournament year, shipped with the app.
-
-Pure modules are tested at seam 1 and the connection module at seam 2. When a ticket adds a module, record its directory here.
+- `src/testing/` — test helpers. For seam 2: simulated devices (`devices.ts`), waiting for a device to see something (`watching.ts`), and auctions that are created or started (`auctions.ts`). For seam 1: a table of named players for rules tests (`table.ts`). `lots.ts` has the 2026 lot IDs for both.
 
 ## Agent skills
 
