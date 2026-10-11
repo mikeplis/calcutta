@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { OpenAuction, OpenView } from '../connection/connection'
-import { adminLink, auctionLink } from '../connection/links'
 import { Button, ErrorMessage, Field, Screen, Section, textInput } from './components/ui'
-import { LinkToCopy } from './components/LinkToCopy'
+import { Links } from './components/Links'
 import { LotList } from './components/LotList'
 import { AddPlayerForm, RemovePlayerButton, StartControls } from './LobbyAdminControls'
 import { ChooseWhoYouAre, WhoYouAre } from './WhoYouAre'
@@ -11,27 +10,13 @@ export function LobbyScreen(props: { view: OpenView; onThisDevice: OpenAuction }
   const { onThisDevice } = props
   const { auction, me } = props.view
   const { auctionId } = onThisDevice
-  const origin = window.location.origin
 
   return (
     <Screen
       title={auction.name}
       subtitle={`Lobby · ${auction.tournamentYear} tournament · $${auction.startingBalance} each`}
     >
-      {me.adminKey !== null && (
-        <Section title="Links">
-          <LinkToCopy
-            label="Auction link"
-            note="Send this to everyone who is playing or watching."
-            link={auctionLink(origin, auctionId)}
-          />
-          <LinkToCopy
-            label="Admin link"
-            note="Save this link somewhere safe and keep it private. Anyone who opens it becomes the admin of this auction, and it is how you become the admin again on another device."
-            link={adminLink(origin, auctionId, me.adminKey)}
-          />
-        </Section>
-      )}
+      <Links auctionId={auctionId} me={me} />
 
       <Section title={`Players (${auction.players.length})`}>
         {auction.players.length === 0 ? (

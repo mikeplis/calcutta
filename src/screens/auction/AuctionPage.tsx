@@ -1,5 +1,6 @@
 import { bracketFor } from '../../bracket/bracket'
 import type { OpenAuction, OpenView } from '../../connection/connection'
+import { Links } from '../components/Links'
 import { ActionHistory } from './ActionHistory'
 import { BiddingStatus } from './BiddingStatus'
 import { CurrentLot } from './CurrentLot'
@@ -20,7 +21,8 @@ import { useTurnSound } from './turnSound'
  *
  * The page is laid out for a phone held upright, tighter than the other
  * screens, so the current lot, the high bid and the bid controls all sit
- * above the fold. The player list and the history follow below.
+ * above the fold. The player list and the history follow below, and the
+ * admin's links come last.
  */
 export function AuctionPage(props: { view: OpenView; onThisDevice: OpenAuction }) {
   const { onThisDevice } = props
@@ -65,6 +67,8 @@ export function AuctionPage(props: { view: OpenView; onThisDevice: OpenAuction }
       <PlayerList tournamentYear={tournamentYear} players={players} bidding={bidding} me={me} />
       <SoldLots tournamentYear={tournamentYear} sold={auction.sold} players={players} me={me} />
       <ActionHistory auction={auction} />
+      {/* Admin devices only, folded, and at the foot so it never pushes the bid controls down. */}
+      <Links auctionId={onThisDevice.auctionId} me={me} folded />
       <DeviceIdentity onThisDevice={onThisDevice} players={players} me={me} />
     </main>
   )

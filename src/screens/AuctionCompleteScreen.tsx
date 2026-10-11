@@ -2,6 +2,7 @@ import { bracketFor } from '../bracket/bracket'
 import type { OpenAuction, OpenView } from '../connection/connection'
 import { auctionOutcome } from '../rules/outcome'
 import { UndoControl } from './auction/UndoControl'
+import { Links } from './components/Links'
 import { Screen } from './components/ui'
 import { LotsTable } from './results/LotsTable'
 import { PlayersSummary } from './results/PlayersSummary'
@@ -32,6 +33,8 @@ export function AuctionCompleteScreen(props: { view: OpenView; onThisDevice: Ope
       {bracket !== undefined && <TournamentSections auction={auction} bracket={bracket} />}
       <PlayersSummary players={outcome.players} />
       <LotsTable lots={outcome.lots} tournamentYear={auction.tournamentYear} />
+      {/* Admin devices only: the way to get the admin link back after Start. */}
+      <Links auctionId={props.onThisDevice.auctionId} me={me} folded />
       {me.isAdmin && <StartAnotherAuction />}
     </Screen>
   )
