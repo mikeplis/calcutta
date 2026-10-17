@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:emulator": "node scripts/dev-emulator.ts",
     "typecheck": "tsc -b",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
@@ -15,7 +16,7 @@
     "test:emulator": "node scripts/emulator-test.ts",
     "bracket": "node scripts/fetch-bracket.ts",
     "fill-auction": "node scripts/fill-auction.ts",
-    "deploy": "npm run build && npm --prefix functions ci && firebase deploy --only functions,hosting"
+    "deploy": "npm run build && npm --prefix functions ci && firebase deploy --only firestore:rules,functions,hosting"
   },
   "dependencies": {
     "firebase": "^12.10.0",

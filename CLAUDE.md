@@ -8,7 +8,7 @@ This branch is V2, a rebuild. V1 is reachable through the `v1` git tag only and 
 - `npm run test:emulator` — the emulator tests (seam 2). Starts a local Firestore emulator, runs the `*.emulator.test.ts` files against it, and stops it. Needs Java.
 - `npm test` — the pure tests, then the emulator tests
 - `npm run build` — type check and production build into `dist/`
-- `npm run deploy` — build and deploy to Firebase Hosting, and deploy the `bracketFeed` function. This replaces the live site. Only the user runs it.
+- `npm run deploy` — build and deploy to Firebase Hosting, and deploy the `bracketFeed` function and the Firestore rules in `firestore.rules`. This replaces the live site. Only the user runs it.
 
 ### Emulator tests
 - A test file named `*.emulator.test.ts` runs only under `npm run test:emulator`. Any other `*.test.ts` is a pure test and must not import Firebase.
@@ -18,6 +18,7 @@ This branch is V2, a rebuild. V1 is reachable through the `v1` git tag only and 
 - Arguments after `--` go to vitest: `npm run test:emulator -- src/connection`.
 - The test files in one run share one emulator database, so give each test its own document path.
 - The emulator runs as the `demo-calcutta` project and cannot reach the real Firebase project.
+- The emulator runs under `firestore.rules`, the rules `npm run deploy` gives the real project, so a device in a test can do only what the rules allow. They allow no deletes, so a test clears a document with `clearDocument` from `src/testing/clearing.ts`.
 
 ## After every code change
 - Consider whether new or updated tests are warranted. If so, add them before moving on.
@@ -26,7 +27,7 @@ This branch is V2, a rebuild. V1 is reachable through the `v1` git tag only and 
 ## Stack
 - React 19, TypeScript, Tailwind CSS v4, Vite
 - No client state library and no router. `src/screens/navigation.ts` reads the address bar.
-- `npm run dev` uses the real Firebase project. Set `VITE_FIRESTORE_EMULATOR_HOST=127.0.0.1:<port>` to point it at a local Firestore emulator instead.
+- `npm run dev` uses the real Firebase project. `npm run dev:emulator` runs the app against a local Firestore emulator at `127.0.0.1:8080` instead, and `scripts/firestoreEmulator.ts` is what it and `npm run test:emulator` share to start one.
 - Firebase: Firestore for auctions and results, Hosting for the app (site `calcutta-bid`)
 - Vitest for tests, with `firebase-tools` supplying the Firestore emulator
 - Screens have no component tests, so there is no jsdom or React Testing Library

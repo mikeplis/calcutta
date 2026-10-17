@@ -1,0 +1,19 @@
+rules_version = '2';
+
+// Nobody signs in: who a device is lives on the device (ADR 0002), so these
+// rules cannot tell one person from another. They allow only what the app does.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // An auction is one document that is created once and then grows. Nobody
+    // may list auctions, so an auction is reachable only through its link, and
+    // nobody may delete one.
+    match /auctions/{auctionId} {
+      allow get, create, update: if true;
+    }
+
+    // A year's tournament results, shared by every auction of that year.
+    match /results/{year} {
+      allow get, create, update: if true;
+    }
+  }
+}

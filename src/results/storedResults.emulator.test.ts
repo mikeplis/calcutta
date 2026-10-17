@@ -1,5 +1,6 @@
-import { deleteDoc, doc, setDoc, type Firestore } from 'firebase/firestore'
+import { doc, setDoc, type Firestore } from 'firebase/firestore'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { clearDocument } from '../testing/clearing'
 import { shutDownDevices, startDevice } from '../testing/devices'
 import { savedFeed, type SavedFeed } from './fixtures/feeds'
 import type { DecidedGames } from './results'
@@ -34,8 +35,7 @@ async function correctByHand(firestore: Firestore, corrections: DecidedGames) {
 
 beforeEach(async () => {
   // Results are stored once per year, so every test here shares one document.
-  const { firestore } = startDevice()
-  await deleteDoc(doc(firestore, 'results', '2026'))
+  await clearDocument('results/2026')
 })
 afterEach(shutDownDevices)
 

@@ -8,7 +8,8 @@ describe('two devices sharing the Firestore emulator', () => {
   it('lets one device see a value the other wrote', async () => {
     const writer = startDevice()
     const reader = startDevice()
-    const path = `testing/${crypto.randomUUID()}`
+    // The rules let a device write only where the app does.
+    const path = `auctions/${crypto.randomUUID()}`
 
     const received = new Promise<unknown>((resolve, reject) => {
       onSnapshot(

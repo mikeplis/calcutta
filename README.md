@@ -16,7 +16,7 @@ npm install
 npm run dev
 ```
 
-`npm run dev` serves the app at the address Vite prints. It reads and writes the real Firebase project. To use a local Firestore emulator instead, start one and set `VITE_FIRESTORE_EMULATOR_HOST=127.0.0.1:<port>` before `npm run dev`.
+`npm run dev` serves the app at the address Vite prints. It reads and writes the real Firebase project. To try the app without touching the real project, run `npm run dev:emulator` instead. It starts a local Firestore emulator at `127.0.0.1:8080`, runs the app against it, and stops the emulator when you stop the app. Its auctions are gone when it stops.
 
 ## Checks
 
@@ -47,7 +47,7 @@ The command must be told where to write, and its first line of output says where
 | `--emulator <host:port>` | A local Firestore emulator. Without the option, the address is read from `FIRESTORE_EMULATOR_HOST` or `VITE_FIRESTORE_EMULATOR_HOST`. |
 | `--real-project` | The real Firebase project, `calcutta2-ecac7`. The auction stays there, and anyone with its link can open it on the live site. |
 
-With neither option and neither variable set, it stops without writing. To see an emulator's auction, run the app against the same emulator: `VITE_FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run dev`. To start an emulator, run `npx firebase emulators:start --only firestore --project demo-calcutta`, which prints its address.
+With neither option and neither variable set, it stops without writing. To see an emulator's auction, the app must be running against the same emulator, so start `npm run dev:emulator` first and fill the auction from a second terminal.
 
 Two more options:
 
