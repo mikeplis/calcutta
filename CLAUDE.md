@@ -56,7 +56,7 @@ Pure modules are tested at seam 1 and the connection and stored results at seam 
   - `auction/` — the auction page, `AuctionPage.tsx`, and one file for each part of it.
   - `results/` — the results page's sections: the leaderboard, the teams still alive, the players' spending and the lots.
   - `components/` — what several screens share.
-  - Wording and arithmetic that a screen needs live beside it in a `.ts` file with no React, tested at seam 1: `quickBids.ts`, `turnTaker.ts`, `historyLines.ts`, `playerStatus.ts`, `problems.ts`.
+  - Wording and arithmetic that a screen needs live beside it in a `.ts` file with no React, tested at seam 1: `quickBids.ts`, `turnTaker.ts`, `historyLines.ts`, `playerStatus.ts`, `problems.ts`, `undoWording.ts`.
 - `src/filling/` — `filledAuction` (pure) decides the actions of a complete auction, and `fillAuction` submits them through the connection. `npm run fill-auction` runs it (`scripts/fill-auction.ts`). The app never does.
 - `functions/` — the `bracketFeed` Cloud Function, plain JavaScript with its own `package.json`. `relay.js` fetches the NCAA feed and `index.js` serves it at `/api/bracket-feed/<year>`. Never deploy it. Only the user does.
 - `src/testing/` — test helpers. For seam 2: simulated devices (`devices.ts`), waiting for a device to see something (`watching.ts`), and auctions that are created or started (`auctions.ts`). For seam 1: a table of named players for rules tests (`table.ts`). `lots.ts` has the 2026 lot IDs for both.

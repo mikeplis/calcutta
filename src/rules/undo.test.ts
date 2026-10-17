@@ -350,3 +350,48 @@ describe('what the last undo took back', () => {
     })
   })
 })
+
+describe('what an undo would take back', () => {
+  const dadsBid = { type: 'bid', lotId: 'east-14-15-16', playerId: 'player-1', amount: 5, byAdmin: false }
+  const mikesPass = { type: 'passed', lotId: 'east-14-15-16', playerId: 'player-2', byAdmin: false }
+
+  it('is nothing in the lobby and at Start', () => {
+    expect(auctionFrom(table(2).slice(0, -1), LOTS).undoable).toBeNull()
+    expect(auctionFrom(table(2), LOTS).undoable).toBeNull()
+  })
+
+  it('is the most recent bid or pass', () => {
+    expect(auctionFrom([...table(3), bid('Dad', 5)], LOTS).undoable).toEqual({ action: dadsBid, sale: null })
+    expect(auctionFrom([...table(3), bid('Dad', 5), pass('Mike')], LOTS).undoable).toEqual({ action: mikesPass, sale: null })
+  })
+
+  it('names the sale the turn caused, including the one that completed the auction', () => {
+    const sale = { lotId: 'east-14-15-16', playerId: 'player-1', price: 5 }
+
+    expect(auctionFrom([...table(2), bid('Dad', 5), pass('Mike')], LOTS).undoable).toEqual({ action: mikesPass, sale })
+    expect(auctionFrom([...table(2), bid('Dad', 5), pass('Mike')], ['east-14-15-16'])).toMatchObject({
+      stage: 'complete',
+      undoable: { action: mikesPass, sale },
+    })
+  })
+
+  it('steps back to the earlier turn after an undo, and is nothing once every turn is undone', () => {
+    expect(auctionFrom([...table(3), bid('Dad', 5), pass('Mike'), undo], LOTS).undoable).toEqual({ action: dadsBid, sale: null })
+    expect(auctionFrom([...table(3), bid('Dad', 5), pass('Mike'), undo, undo], LOTS).undoable).toBeNull()
+  })
+
+  it('ignores a turn the rules refused', () => {
+    expect(auctionFrom([...table(3), bid('Dad', 5), bid('Mike', 3)], LOTS).undoable).toEqual({ action: dadsBid, sale: null })
+  })
+
+  it('is exactly what the undo then takes back, at every step', () => {
+    const actions = [...table(2), bid('Dad', 5), bid('Mike', 6), undo, pass('Mike'), pass('Dad'), bid('Mike', 9), undo, undo]
+
+    for (let length = table(2).length; length < actions.length; length++) {
+      const before = auctionFrom(actions.slice(0, length), LOTS)
+      const afterUndo = auctionFrom([...actions.slice(0, length), undo], LOTS)
+
+      expect(afterUndo.lastUndone).toEqual(before.undoable)
+    }
+  })
+})

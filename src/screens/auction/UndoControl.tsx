@@ -1,13 +1,14 @@
 import { useState } from 'react'
+import { lotNameIn } from '../../bracket/bracket'
 import type { Me, OpenAuction } from '../../connection/connection'
 import type { Auction } from '../../rules/auction'
 import { Button, ErrorMessage, Section } from '../components/ui'
-import { turnInWords } from './undoWording'
+import { undoLabel } from './undoWording'
 
 /**
  * Undo, on an admin device only. The button names the bid or pass it will
- * take back, which is the most recent one in the history. There is no redo,
- * so the admin sees what a tap will do before tapping.
+ * take back, and any sale that goes with it, exactly as the rules will undo
+ * them. There is no redo, so the admin sees what a tap will do before tapping.
  *
  * It draws nothing on any other device, so a screen can render it for
  * everyone. It works while lots are being sold and once the auction is
@@ -19,8 +20,7 @@ export function UndoControl(props: { onThisDevice: OpenAuction; auction: Auction
   const [refusal, setRefusal] = useState<string | null>(null)
   if (!props.me.isAdmin) return null
 
-  // A sale is not undone by itself. It goes with the bid or pass that caused it.
-  const latestTurn = auction.history.findLast((entry) => entry.type !== 'sold') ?? null
+  const nameOfLot = (lotId: string) => lotNameIn(auction.tournamentYear, lotId)
 
   async function undo() {
     setUndoing(true)
@@ -38,12 +38,12 @@ export function UndoControl(props: { onThisDevice: OpenAuction; auction: Auction
         className="break-words"
         busy={undoing}
         busyLabel="Undoing…"
-        disabled={latestTurn === null}
+        disabled={auction.undoable === null}
         onClick={() => void undo()}
       >
-        {latestTurn === null ? 'Nothing to undo' : `Undo ${turnInWords(latestTurn, auction.players)}`}
+        {undoLabel(auction, nameOfLot)}
       </Button>
-      {auction.stage === 'complete' && latestTurn !== null && (
+      {auction.stage === 'complete' && auction.undoable !== null && (
         <p className="text-sm text-slate-400">This reopens the auction for everyone, with the last lot back up.</p>
       )}
     </Section>

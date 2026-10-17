@@ -116,6 +116,12 @@ export interface Auction {
    * to have happened. Null once a player bids or passes again.
    */
   lastUndone: Undone | null
+  /**
+   * What an undo would take back now: the most recent bid or pass that has
+   * not been undone, with the sale it caused. Null when there is none, which
+   * is always so until Start.
+   */
+  undoable: Undone | null
 }
 
 export type Verdict = { legal: true } | { legal: false; reason: string }
@@ -241,6 +247,7 @@ function create(current: Replay, action: ActionOf<'created'>): Outcome {
       sold: [],
       history: [],
       lastUndone: null,
+      undoable: null,
     },
   }
 }
@@ -301,10 +308,20 @@ function pass(current: Existing, action: ActionOf<'passed'>): Outcome {
   return carryOn({ ...current, passed: [...current.passed, player.id] }, auction, bidding.lotId, bidding.highBid, player.id)
 }
 
-/** A turn that was taken from `current`: it can be undone, and it clears what the last undo said. */
+/**
+ * A turn that was taken from `current`: it is what an undo would take back
+ * next, and it clears what the last undo said.
+ */
 function taken(current: Existing, outcome: Outcome): Outcome {
   if ('refused' in outcome || outcome.auction === null) return outcome
-  return { ...outcome, before: current, auction: { ...outcome.auction, lastUndone: null } }
+  // The turn added its own entry, then a sale if it caused one.
+  const [action, sale] = outcome.auction.history.slice(current.auction.history.length)
+  if (action === undefined || action.type === 'sold') throw new Error('A turn adds a bid or pass to the history.')
+  const undoable: Undone = {
+    action,
+    sale: sale?.type === 'sold' ? { lotId: sale.lotId, playerId: sale.playerId, price: sale.price } : null,
+  }
+  return { ...outcome, before: current, auction: { ...outcome.auction, lastUndone: null, undoable } }
 }
 
 /**
@@ -314,13 +331,9 @@ function taken(current: Existing, outcome: Outcome): Outcome {
  */
 function undo(current: Existing): Outcome {
   const { before } = current
-  if (before === null || before.auction === null) return { refused: 'There is no bid or pass to undo.' }
-  // The turn that is being undone added its own entry, then a sale if it caused one.
-  const [action, sale] = current.auction.history.slice(before.auction.history.length)
-  if (action === undefined || action.type === 'sold') return { refused: 'There is no bid or pass to undo.' }
-  const lastUndone: Undone = {
-    action,
-    sale: sale?.type === 'sold' ? { lotId: sale.lotId, playerId: sale.playerId, price: sale.price } : null,
+  const lastUndone = current.auction.undoable
+  if (before === null || before.auction === null || lastUndone === null) {
+    return { refused: 'There is no bid or pass to undo.' }
   }
   return { ...before, auction: { ...before.auction, lastUndone } }
 }

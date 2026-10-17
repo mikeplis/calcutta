@@ -36,11 +36,15 @@ describe('the admin acting as a player', () => {
   })
 
   it('leaves the same auction as if the players had taken the turns themselves', () => {
-    const { history: entered, ...byAdmin } = auctionFrom([...table(3), bidFor('Dad', 5), passFor('Mike'), bidFor('Sue', 8)], LOTS)
-    const { history: own, ...byPlayers } = auctionFrom([...table(3), bid('Dad', 5), pass('Mike'), bid('Sue', 8)], LOTS)
+    const { history: entered, undoable: enteredLast, ...byAdmin } = auctionFrom(
+      [...table(3), bidFor('Dad', 5), passFor('Mike'), bidFor('Sue', 8)],
+      LOTS,
+    )
+    const { history: own, undoable: ownLast, ...byPlayers } = auctionFrom([...table(3), bid('Dad', 5), pass('Mike'), bid('Sue', 8)], LOTS)
 
     expect(byAdmin).toEqual(byPlayers)
     expect(entered).toEqual(own.map((entry) => ({ ...entry, byAdmin: true })))
+    expect(enteredLast?.action).toEqual(ownLast === null ? undefined : { ...ownLast.action, byAdmin: true })
   })
 
   it('is reported in the history only for the turns the admin entered', () => {
