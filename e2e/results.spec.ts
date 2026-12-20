@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { expect, test } from './fixtures'
 
 test('a slow poll cannot roll back Refresh on this page or a new device', async ({ profiles, request }, info) => {
-  const { first, second } = profiles
+  const { first, second, spectator } = profiles
   const host = process.env.FIRESTORE_EMULATOR_HOST
   if (!host || !/^127\.0\.0\.1:\d+$/.test(host)) throw new Error('Requires local Firestore')
   const output = execFileSync(process.execPath, [
@@ -33,11 +33,16 @@ test('a slow poll cannot roll back Refresh on this page or a new device', async 
   await first.clock.install()
   await first.goto(link)
   await expect(first.getByText('Still alive (60)')).toBeVisible()
-  await first.clock.fastForward(5 * 60_000)
-  await expect(first.getByText(/Results updated 5 minutes/)).toBeVisible()
+  await spectator.route('**/api/bracket-feed/2026*', route => {
+    ordinary++
+    return route.abort()
+  })
+  await spectator.goto(link)
+  await expect(spectator.getByText('Still alive (60)')).toBeVisible()
   expect(ordinary).toBe(1)
   const poll = first.waitForRequest('**/api/bracket-feed/2026')
-  await first.clock.fastForward(6 * 60_000)
+  // Jump once. A second jump during the five-minute read can time out Firestore's transport.
+  await first.clock.fastForward(11 * 60_000)
   await poll
   const refresh = first.getByRole('button', { name: 'Refresh' })
   await refresh.click()
