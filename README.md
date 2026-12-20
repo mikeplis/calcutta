@@ -46,6 +46,8 @@ Chromium sells all 52 lots through the controls, undoes the last sale, and sells
 - `npm run test:browser -- bids.spec.ts` measures 30 bids after one warm-up. It times a click on one page to the matching high bid in the other page's visible layout. The local 95th percentile must be at most one second. This excludes screen paint and real network conditions.
 - `npm run test:browser -- --project=chromium auction.spec.ts` runs just the full auction.
 
+Run `npm run rehearse` separately to test five 14-player auctions at once. It checks late bids, a disconnected player, a suspended tab, two admins undoing the same bid and recovery after a sale. See the [auction runbook](docs/auction-runbook.md) for the limits, in-person rehearsal and rollback steps.
+
 Playwright prints the path to a local trace on failure. Open it with `npx playwright show-trace <path>`. Keep traces private because they can include emulator admin links. The phone check and full rehearsal with people are still required.
 
 ## Filling an auction
