@@ -30,6 +30,24 @@ npm run dev
 
 `npm run test:emulator` starts its own emulator on free ports and stops it afterwards, so it can run in several worktrees at once. The first run downloads the emulator.
 
+## Browser rehearsal
+
+With Node 24 and Java 21 installed, run `npm ci` and `npx playwright install chromium webkit` once. Then run:
+
+```sh
+npm run test:browser
+```
+
+The command starts a fresh Firestore emulator, builds a temporary copy of the app with only the 2026 bracket, and serves it on loopback. It uses the saved 2026 results for normal reads and Refresh. The browser blocks external requests, including team logos. The runner closes the server and emulator and removes the temporary build after the tests.
+
+Chromium sells all 52 lots through the controls, undoes the last sale, and sells it again. The admin, two players, and a spectator each have their own browser storage. The test checks every sale, balances, ranking, and champion owner on all four screens. Allow a few minutes for the sale announcements.
+
+- `npm run test:browser -- smoke.spec.ts` checks joining, reloading, and the first sale in Chromium and WebKit.
+- `npm run test:browser -- bids.spec.ts` measures 30 bids after one warm-up. It times a click on one page to the matching high bid in the other page's visible layout. The local 95th percentile must be at most one second. This excludes screen paint and real network conditions.
+- `npm run test:browser -- --project=chromium auction.spec.ts` runs just the full auction.
+
+Playwright prints the path to a local trace on failure. Open it with `npx playwright show-trace <path>`. Keep traces private because they can include emulator admin links. The phone check and full rehearsal with people are still required.
+
 ## Filling an auction
 
 To check the results page and the leaderboard without bidding by hand, one command makes a complete auction: players added by the admin, every lot of the year's bracket sold, at prices and to owners that vary. It prints the auction link and the admin link.
