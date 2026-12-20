@@ -60,7 +60,7 @@ describe('reopening the auction link on a device that remembers', () => {
     const reopened = connectDevice(television).openAuction(auctionId)
 
     const lobby = await auctionOn(reopened)
-    expect(lobby.me).toEqual({ player: null, isSpectator: true, isAdmin: false, adminKey: null })
+    expect(lobby.me).toMatchObject({ player: null, isSpectator: true, isAdmin: false, adminKey: null })
   })
 })
 
@@ -74,7 +74,7 @@ describe('opening the auction link on a device with no memory of it', () => {
 
     const lobby = await auctionOn(onNewPhone, hasPlayers(2))
     expect(names(lobby)).toEqual(['Dad', 'Mike'])
-    expect(lobby.me).toEqual({ player: null, isSpectator: false, isAdmin: false, adminKey: null })
+    expect(lobby.me).toMatchObject({ player: null, isSpectator: false, isAdmin: false, adminKey: null })
   })
 
   it('makes the device the player it chooses, and changes nothing in the auction', async () => {
@@ -121,7 +121,7 @@ describe('opening the auction link on a device with no memory of it', () => {
     onTelevision.watch()
 
     const watching = await auctionOn(onTelevision, (view) => view.me.isSpectator)
-    expect(watching.me).toEqual({ player: null, isSpectator: true, isAdmin: false, adminKey: null })
+    expect(watching.me).toMatchObject({ player: null, isSpectator: true, isAdmin: false, adminKey: null })
     expect(names(watching)).toEqual(['Mike'])
     const seenByAdmin = await auctionOn(connection.openAuction(auctionId), hasPlayers(1))
     expect(seenByAdmin.auction).toEqual(watching.auction)
@@ -179,7 +179,7 @@ describe('changing which player a device is', () => {
     onPhone.chooseAgain()
 
     const asked = await auctionOn(onPhone, (view) => view.me.player === null)
-    expect(asked.me).toEqual({ player: null, isSpectator: false, isAdmin: false, adminKey: null })
+    expect(asked.me).toMatchObject({ player: null, isSpectator: false, isAdmin: false, adminKey: null })
     expect(names(asked)).toEqual(['Mike'])
   })
 
@@ -207,7 +207,7 @@ describe('changing which player a device is', () => {
     onAdminDevice.watch()
 
     const watching = await auctionOn(onAdminDevice, (view) => view.me.isSpectator)
-    expect(watching.me).toEqual({ player: null, isSpectator: true, isAdmin: true, adminKey })
+    expect(watching.me).toMatchObject({ player: null, isSpectator: true, isAdmin: true, adminKey })
   })
 })
 
@@ -219,7 +219,7 @@ describe('opening the admin link', () => {
     const onLaptop = connectDevice(laptop).openAuction(auctionId, adminKey)
 
     const seenOnLaptop = await auctionOn(onLaptop, (view) => view.me.isAdmin)
-    expect(seenOnLaptop.me).toEqual({ player: null, isSpectator: false, isAdmin: true, adminKey })
+    expect(seenOnLaptop.me).toMatchObject({ player: null, isSpectator: false, isAdmin: true, adminKey })
     expect((await auctionOn(connection.openAuction(auctionId))).me.isAdmin).toBe(true)
   })
 
@@ -254,7 +254,7 @@ describe('opening the admin link', () => {
 
     await joinedDevice(auctionId, 'Mike')
     const lobby = await auctionOn(onDevice, hasPlayers(1))
-    expect(lobby.me).toEqual({ player: null, isSpectator: false, isAdmin: false, adminKey: null })
+    expect(lobby.me).toMatchObject({ player: null, isSpectator: false, isAdmin: false, adminKey: null })
   })
 
   it('does not cost an admin their place when they open a link with a wrong key', async () => {

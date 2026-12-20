@@ -38,7 +38,7 @@ export function LobbyScreen(props: { view: OpenView; onThisDevice: OpenAuction }
         )}
       </Section>
 
-      {me.player === null && !me.isSpectator ? (
+      {me.mustChooseWhoYouAre ? (
         <>
           <JoinForm onThisDevice={onThisDevice} isAdmin={me.isAdmin} />
           <ChooseWhoYouAre

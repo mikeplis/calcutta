@@ -223,7 +223,7 @@ describe('after Start', () => {
 
     const atFirst = await auctionOn(onNewPhone, bidding)
     expect(names(atFirst)).toEqual(['Dad', 'Mike'])
-    expect(atFirst.me).toEqual({ player: null, isSpectator: false, isAdmin: false, adminKey: null })
+    expect(atFirst.me).toMatchObject({ player: null, isSpectator: false, isAdmin: false, adminKey: null })
 
     onNewPhone.choosePlayer(atFirst.auction.players[1].id)
 

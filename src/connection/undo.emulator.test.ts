@@ -29,8 +29,8 @@ describe('undo from a second device that opened the admin link', () => {
   it('reaches every device, and each is still who it was', async () => {
     const { auctionId, adminKey, onAdminDevice, onDadsDevice, onMikesDevice, onSpectatorsDevice, dad, mike } =
       await auctionWithDadAndMike()
-    await onDadsDevice.submit({ type: 'bid', playerId: dad.id, amount: 5, byAdmin: false })
-    await onMikesDevice.submit({ type: 'bid', playerId: mike.id, amount: 50, byAdmin: false })
+    await onDadsDevice.bid(5)
+    await onMikesDevice.bid(50)
     const onDevelopersLaptop = connectDevice(startDevice()).openAuction(auctionId, adminKey)
     expect((await auctionOn(onDevelopersLaptop)).me.isAdmin).toBe(true)
 
@@ -67,15 +67,13 @@ describe('undo from a second device that opened the admin link', () => {
 
   it('leaves the player whose turn was undone able to take it again on their own device', async () => {
     const { auctionId, adminKey, onDadsDevice, onMikesDevice, dad, mike } = await auctionWithDadAndMike()
-    await onDadsDevice.submit({ type: 'bid', playerId: dad.id, amount: 5, byAdmin: false })
-    await onMikesDevice.submit({ type: 'bid', playerId: mike.id, amount: 50, byAdmin: false })
+    await onDadsDevice.bid(5)
+    await onMikesDevice.bid(50)
     const onDevelopersLaptop = connectDevice(startDevice()).openAuction(auctionId, adminKey)
     await auctionOn(onDevelopersLaptop)
     await onDevelopersLaptop.submit({ type: 'undone' })
 
-    expect(await onMikesDevice.submit({ type: 'bid', playerId: mike.id, amount: 6, byAdmin: false })).toEqual({
-      ok: true,
-    })
+    expect(await onMikesDevice.bid(6)).toEqual({ ok: true })
 
     const seenByDad = await auctionOn(onDadsDevice, (view) => view.auction.bidding?.highBid?.amount === 6)
     expect(seenByDad.auction.bidding).toMatchObject({ highBid: { playerId: mike.id, amount: 6 }, turnPlayerId: dad.id })
@@ -86,8 +84,8 @@ describe('undo from a second device that opened the admin link', () => {
 
   it('brings a sold lot back up on every device with the winner’s balance restored', async () => {
     const { auctionId, adminKey, onDadsDevice, onMikesDevice, dad, mike } = await auctionWithDadAndMike()
-    await onDadsDevice.submit({ type: 'bid', playerId: dad.id, amount: 5, byAdmin: false })
-    await onMikesDevice.submit({ type: 'passed', playerId: mike.id, byAdmin: false })
+    await onDadsDevice.bid(5)
+    await onMikesDevice.pass()
     const sold = await auctionOn(onDadsDevice, (view) => view.auction.sold.length === 1)
     expect(sold.me.player).toMatchObject({ name: 'Dad', balance: 95 })
     const onDevelopersLaptop = connectDevice(startDevice()).openAuction(auctionId, adminKey)
@@ -112,9 +110,9 @@ describe('undo from a second device that opened the admin link', () => {
 
 describe('undo after the admin reloads', () => {
   it('still works, and steps back one bid or pass each time', async () => {
-    const { auctionId, adminDevice, onDadsDevice, onMikesDevice, dad, mike } = await auctionWithDadAndMike()
-    await onDadsDevice.submit({ type: 'bid', playerId: dad.id, amount: 5, byAdmin: false })
-    await onMikesDevice.submit({ type: 'bid', playerId: mike.id, amount: 50, byAdmin: false })
+    const { auctionId, adminDevice, onDadsDevice, onMikesDevice, dad } = await auctionWithDadAndMike()
+    await onDadsDevice.bid(5)
+    await onMikesDevice.bid(50)
     // A reload: a new connection on the same device, which kept its memory.
     const afterReload = connectDevice(adminDevice).openAuction(auctionId)
     expect((await auctionOn(afterReload)).me.isAdmin).toBe(true)
@@ -137,7 +135,7 @@ describe('undo after the admin reloads', () => {
 
     expect(await onAdminDevice.submit({ type: 'undone' })).toEqual(nothingToUndo)
 
-    await onDadsDevice.submit({ type: 'passed', playerId: dad.id, byAdmin: false })
+    await onDadsDevice.pass()
     expect(await onAdminDevice.submit({ type: 'undone' })).toEqual({ ok: true })
     expect(await onAdminDevice.submit({ type: 'undone' })).toEqual(nothingToUndo)
     // The auction is still started, with its players, at the first lot.
@@ -151,8 +149,8 @@ describe('undo of the sale that completed the auction', () => {
   it('puts every device back into bidding on the last lot sold', async () => {
     // With $1 each, Dad and Mike buy a lot apiece and nobody can open a third.
     const { onAdminDevice, onDadsDevice, onMikesDevice, dad, mike } = await auctionWithDadAndMike(1)
-    await onDadsDevice.submit({ type: 'bid', playerId: dad.id, amount: 1, byAdmin: false })
-    await onMikesDevice.submit({ type: 'bid', playerId: mike.id, amount: 1, byAdmin: false })
+    await onDadsDevice.bid(1)
+    await onMikesDevice.bid(1)
     expect((await auctionOn(onAdminDevice, (view) => view.auction.stage === 'complete')).auction.sold).toHaveLength(2)
 
     expect(await onAdminDevice.submit({ type: 'undone' })).toEqual({ ok: true })
@@ -171,8 +169,8 @@ describe('undo of the sale that completed the auction', () => {
 
 describe('undo on a device that is not the admin', () => {
   it('is refused, and nothing is undone', async () => {
-    const { onDadsDevice, onMikesDevice, onSpectatorsDevice, dad, mike } = await auctionWithDadAndMike()
-    await onDadsDevice.submit({ type: 'bid', playerId: dad.id, amount: 5, byAdmin: false })
+    const { onDadsDevice, onMikesDevice, onSpectatorsDevice } = await auctionWithDadAndMike()
+    await onDadsDevice.bid(5)
     const notTheAdmin = { ok: false, reason: 'Only the admin can do that.' }
 
     expect(await onMikesDevice.submit({ type: 'undone' })).toEqual(notTheAdmin)
@@ -180,7 +178,7 @@ describe('undo on a device that is not the admin', () => {
     expect(await onSpectatorsDevice.submit({ type: 'undone' })).toEqual(notTheAdmin)
 
     // Mike's bid is checked against Dad's bid, which still stands.
-    expect(await onMikesDevice.submit({ type: 'bid', playerId: mike.id, amount: 5, byAdmin: false })).toEqual({
+    expect(await onMikesDevice.bid(5)).toEqual({
       ok: false,
       reason: 'The minimum bid is $6.',
     })

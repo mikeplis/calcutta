@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { turnTakerOn } from '../screens/auction/turnTaker'
 import { shutDownDevices, startDevice } from '../testing/devices'
 import { auctionOnAdminDevice, turnsTaken } from '../testing/auctions'
 import { LOTS_2026 } from '../testing/lots'
@@ -24,18 +23,14 @@ describe('an admin running a whole auction alone', () => {
 
     let turns = 0
     while (view.auction.stage === 'bidding') {
-      const taker = turnTakerOn(view.me, view.auction)
+      const taker = view.me.turnTaker
       if (taker === null || view.auction.bidding === null) throw new Error('The admin device has no turn to take.')
       expect(taker.byAdmin).toBe(true)
       const { player } = taker
       // Whoever has the fewest lots opens for $1 and the others pass, so the lots are shared out.
       const fewestLots = Math.min(...view.auction.players.map((each) => each.lots.length))
       const bids = view.auction.bidding.highBid === null && player.lots.length === fewestLots
-      const sent = await onAdminDevice.submit(
-        bids
-          ? { type: 'bid', playerId: player.id, amount: view.auction.bidding.minimumBid, byAdmin: true }
-          : { type: 'passed', playerId: player.id, byAdmin: true },
-      )
+      const sent = await (bids ? onAdminDevice.bid(view.auction.bidding.minimumBid) : onAdminDevice.pass())
       expect(sent).toEqual({ ok: true })
       turns += 1
       view = await auctionOn(onAdminDevice, turnsTaken(turns))
@@ -74,7 +69,7 @@ describe('an admin who is also a player', () => {
   const offered = async (device: OpenAuction, turns: number) => {
     // A device may still be showing the lobby just after Start.
     const view = await auctionOn(device, (seen) => seen.auction.stage === 'bidding' && turnsTaken(turns)(seen))
-    return turnTakerOn(view.me, view.auction)
+    return view.me.turnTaker
   }
 
   it('takes their own turn as themselves and another player’s as the admin, and every device sees which', async () => {
@@ -83,16 +78,12 @@ describe('an admin who is also a player', () => {
     // Mike's own turn: the admin device has a player's own controls, and Dad's has none.
     expect(await offered(onAdminDevice, 0)).toMatchObject({ player: { name: 'Mike' }, byAdmin: false })
     expect(await offered(onDadsDevice, 0)).toBeNull()
-    expect(await onAdminDevice.submit({ type: 'bid', playerId: mike.id, amount: 5, byAdmin: false })).toEqual({
-      ok: true,
-    })
+    expect(await onAdminDevice.bid(5)).toEqual({ ok: true })
 
     // Dad's turn: his own device has his controls, and the admin device has controls for him.
     expect(await offered(onDadsDevice, 1)).toMatchObject({ player: { name: 'Dad' }, byAdmin: false })
     expect(await offered(onAdminDevice, 1)).toMatchObject({ player: { name: 'Dad' }, byAdmin: true })
-    expect(await onAdminDevice.submit({ type: 'bid', playerId: dad.id, amount: 6, byAdmin: true })).toEqual({
-      ok: true,
-    })
+    expect(await onAdminDevice.bid(6)).toEqual({ ok: true })
 
     for (const device of [onAdminDevice, onDadsDevice]) {
       const seen = await auctionOn(device, turnsTaken(2))
@@ -109,31 +100,12 @@ describe('an admin who is also a player', () => {
 
   it('passes for a player whose turn it is, and the lot sells as if they had passed', async () => {
     const { onAdminDevice, onDadsDevice, mike, dad } = await auctionWithAdminMikeAndDad()
-    await onAdminDevice.submit({ type: 'bid', playerId: mike.id, amount: 5, byAdmin: false })
+    await onAdminDevice.bid(5)
 
-    expect(await onAdminDevice.submit({ type: 'passed', playerId: dad.id, byAdmin: true })).toEqual({ ok: true })
+    expect(await onAdminDevice.pass()).toEqual({ ok: true })
 
     const seen = await auctionOn(onDadsDevice, turnsTaken(2))
     expect(seen.auction.sold).toEqual([{ lotId: LOTS_2026[0], playerId: mike.id, price: 5 }])
     expect(seen.auction.history.at(-2)).toEqual({ type: 'passed', lotId: LOTS_2026[0], playerId: dad.id, byAdmin: true })
-  })
-
-  it('cannot act as a player whose turn it is not', async () => {
-    const { onAdminDevice, dad } = await auctionWithAdminMikeAndDad()
-
-    expect(await onAdminDevice.submit({ type: 'passed', playerId: dad.id, byAdmin: true })).toEqual({
-      ok: false,
-      reason: "It is Mike's turn, not Dad's.",
-    })
-  })
-
-  it('cannot enter another player’s turn as if that player had entered it', async () => {
-    const { onAdminDevice, mike, dad } = await auctionWithAdminMikeAndDad()
-    await onAdminDevice.submit({ type: 'bid', playerId: mike.id, amount: 5, byAdmin: false })
-
-    expect(await onAdminDevice.submit({ type: 'bid', playerId: dad.id, amount: 6, byAdmin: false })).toEqual({
-      ok: false,
-      reason: 'This device is not that player.',
-    })
   })
 })

@@ -1,53 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { auctionFrom } from '../../rules/auction'
 import { bid, LOTS, table } from '../../testing/table'
-import { turnTakerOn, wordsFor } from './turnTaker'
+import { wordsFor } from './controlWords'
 
 // Dad, Mike and Sue, with Dad to open the first lot.
 const atStart = auctionFrom(table(3), LOTS)
-const [dad, mike, sue] = atStart.players
+const [dad, mike] = atStart.players
 // Dad has bid, so it is Mike's turn.
 const mikesTurn = auctionFrom([...table(3), bid('Dad', 5)], LOTS)
-
-describe('which controls a device gets', () => {
-  it('gives a player their own controls on their turn', () => {
-    expect(turnTakerOn({ player: dad, isAdmin: false }, atStart)).toEqual({ player: dad, byAdmin: false })
-  })
-
-  it('gives a player no controls on another player’s turn', () => {
-    expect(turnTakerOn({ player: mike, isAdmin: false }, atStart)).toBeNull()
-    expect(turnTakerOn({ player: sue, isAdmin: false }, atStart)).toBeNull()
-  })
-
-  it('gives a spectator no controls', () => {
-    expect(turnTakerOn({ player: null, isAdmin: false }, atStart)).toBeNull()
-  })
-
-  it('gives the admin controls for the player whose turn it is', () => {
-    expect(turnTakerOn({ player: mike, isAdmin: true }, atStart)).toEqual({ player: dad, byAdmin: true })
-  })
-
-  it('gives an admin who is a player the same controls as any player on their own turn', () => {
-    expect(turnTakerOn({ player: dad, isAdmin: true }, atStart)).toEqual({ player: dad, byAdmin: false })
-  })
-
-  it('follows the turn, so the admin acts as each player as it comes round', () => {
-    expect(turnTakerOn({ player: dad, isAdmin: true }, mikesTurn)).toEqual({ player: mike, byAdmin: true })
-    expect(turnTakerOn({ player: mike, isAdmin: true }, mikesTurn)).toEqual({ player: mike, byAdmin: false })
-  })
-
-  it('lets an admin who is not a player act as every player', () => {
-    expect(turnTakerOn({ player: null, isAdmin: true }, atStart)).toEqual({ player: dad, byAdmin: true })
-    expect(turnTakerOn({ player: null, isAdmin: true }, mikesTurn)).toEqual({ player: mike, byAdmin: true })
-  })
-
-  it('gives nobody controls when no lot is up', () => {
-    const complete = auctionFrom([...table(2), bid('Dad', 100)], LOTS.slice(0, 1))
-
-    expect(complete.stage).toBe('complete')
-    expect(turnTakerOn({ player: dad, isAdmin: true }, complete)).toBeNull()
-  })
-})
 
 describe('the wording of the controls', () => {
   it('speaks to the player on their own turn', () => {

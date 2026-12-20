@@ -3,11 +3,11 @@
 // never does this. `npm run fill-auction` does (scripts/fill-auction.ts).
 //
 // `filledAuction` decides everything and touches nothing: it gives the whole
-// list of actions. `fillAuction` submits that list through the auction
+// list of actions. `fillAuction` sends that list through the auction
 // connection, one ordinary action at a time, as the admin's device would.
 
 import { bracketFor } from '../bracket/bracket'
-import type { Connection } from '../connection/connection'
+import type { Connection, OpenAuction, Submitted, SubmittedAction } from '../connection/connection'
 import {
   auctionFrom,
   DEFAULT_STARTING_BALANCE,
@@ -45,6 +45,11 @@ const SHARE_SPENT = 0.9
 /** How often a second player bids a lot up before it sells. */
 const CHANCE_OF_A_RIVAL = 0.8
 
+type Turn = Extract<Action, { type: 'bid' | 'passed' }>
+
+/** The actions a fill is made of. */
+type FillAction = Extract<Action, { type: 'created' }> | SubmittedAction | Turn
+
 /** How one lot is meant to go. */
 interface Sale {
   winnerId: string
@@ -63,7 +68,7 @@ interface Sale {
  * one admin device can submit them all. Prices and owners vary, and the richer
  * a player is the likelier they are to win the next lot.
  */
-export function filledAuction(toFill: AuctionToFill): Action[] {
+export function filledAuction(toFill: AuctionToFill): FillAction[] {
   const { players, tournamentYear, lots, startingBalance = DEFAULT_STARTING_BALANCE, seed = 1 } = toFill
   if (!Number.isInteger(players) || players < FEWEST_PLAYERS_TO_START) {
     throw new Error(`An auction needs at least ${FEWEST_PLAYERS_TO_START} players.`)
@@ -77,7 +82,7 @@ export function filledAuction(toFill: AuctionToFill): Action[] {
   }
 
   const random = randomFrom(seed)
-  const actions: Action[] = [
+  const actions: FillAction[] = [
     {
       type: 'created',
       name: toFill.name ?? `Filled auction, ${players} players, ${tournamentYear}`,
@@ -137,7 +142,7 @@ function planSale(auction: Auction, wanted: number, lotsAfter: number, random: (
  * What the player whose turn it is does. The rival bids once, the winner bids
  * the price as soon as there is a bid to beat, and everyone else passes.
  */
-function turnTaken(bidding: Bidding, sale: Sale): Action {
+function turnTaken(bidding: Bidding, sale: Sale): Turn {
   const playerId = bidding.turnPlayerId
   const { rival } = sale
   if (playerId === sale.winnerId) {
@@ -210,11 +215,18 @@ export async function fillAuction(
   const auction = connection.openAuction(created.auctionId)
   for (const [index, action] of actions.entries()) {
     if (action.type === 'created') continue
-    const submitted = await auction.submit(action)
-    if (!submitted.ok) {
-      throw new Error(`Action ${index + 1} of ${actions.length} (${action.type}) was refused: ${submitted.reason}`)
+    const sent = await sendOn(auction, action)
+    if (!sent.ok) {
+      throw new Error(`Action ${index + 1} of ${actions.length} (${action.type}) was refused: ${sent.reason}`)
     }
     onProgress(index + 1, actions.length)
   }
   return { auctionId: created.auctionId, adminKey: created.adminKey, actions: actions.length }
+}
+
+/** The connection works out who a turn is for. On the admin's device that is whoever's turn it is, as planned. */
+function sendOn(auction: OpenAuction, action: SubmittedAction | Turn): Promise<Submitted> {
+  if (action.type === 'bid') return auction.bid(action.amount)
+  if (action.type === 'passed') return auction.pass()
+  return auction.submit(action)
 }

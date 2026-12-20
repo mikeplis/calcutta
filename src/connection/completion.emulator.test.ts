@@ -11,17 +11,15 @@ const isComplete = (view: OpenView) => view.auction.stage === 'complete'
 
 describe('the last lot selling', () => {
   it('moves every device to the complete auction, with every lot sold', async () => {
-    const { onAdminDevice, onDadsDevice, onMikesDevice, dad, mike } = await auctionWithDadAndMike(100)
+    const { onAdminDevice, onDadsDevice, onMikesDevice } = await auctionWithDadAndMike(100)
 
     // Dad opens every lot for $1 and Mike lets him have it.
     for (const lotId of LOTS_2026) {
       // Until the last pass, every device is still on the auction page.
       const before = await auctionOn(onMikesDevice, (view) => view.auction.bidding?.lotId === lotId)
       expect(before.auction.stage).toBe('bidding')
-      expect(await onDadsDevice.submit({ type: 'bid', playerId: dad.id, amount: 1, byAdmin: false })).toEqual({
-        ok: true,
-      })
-      expect(await onMikesDevice.submit({ type: 'passed', playerId: mike.id, byAdmin: false })).toEqual({ ok: true })
+      expect(await onDadsDevice.bid(1)).toEqual({ ok: true })
+      expect(await onMikesDevice.pass()).toEqual({ ok: true })
     }
 
     const seenByAdmin = await auctionOn(onAdminDevice, isComplete)
@@ -45,8 +43,8 @@ describe('a complete auction that ran out of money before it ran out of lots', (
   /** Dad and Mike have $1 each. Each buys one lot and then nobody can open the third. */
   async function auctionEndedEarly() {
     const table = await auctionWithDadAndMike(1)
-    await table.onDadsDevice.submit({ type: 'bid', playerId: table.dad.id, amount: 1, byAdmin: false })
-    await table.onMikesDevice.submit({ type: 'bid', playerId: table.mike.id, amount: 1, byAdmin: false })
+    await table.onDadsDevice.bid(1)
+    await table.onMikesDevice.bid(1)
     return table
   }
 
@@ -70,14 +68,14 @@ describe('a complete auction that ran out of money before it ran out of lots', (
 
     const seen = await auctionOn(onVisitorsDevice)
     expect(seen.auction).toEqual(seenByAdmin.auction)
-    expect(seen.me).toEqual({ player: null, isSpectator: false, isAdmin: false, adminKey: null })
+    expect(seen.me).toMatchObject({ player: null, isSpectator: false, isAdmin: false, adminKey: null })
   })
 
   it('refuses a bid, so the outcome stays as it is', async () => {
-    const { onDadsDevice, dad } = await auctionEndedEarly()
+    const { onDadsDevice } = await auctionEndedEarly()
     await auctionOn(onDadsDevice, isComplete)
 
-    expect(await onDadsDevice.submit({ type: 'bid', playerId: dad.id, amount: 1, byAdmin: false })).toEqual({
+    expect(await onDadsDevice.bid(1)).toEqual({
       ok: false,
       reason: 'The auction is complete.',
     })
@@ -92,9 +90,8 @@ describe('a complete auction that ran out of money before it ran out of lots', (
     await onAdminDevice.submit({ type: 'added', name: 'Dad' })
     await onAdminDevice.submit({ type: 'added', name: 'Mike' })
     await onAdminDevice.submit({ type: 'started' })
-    const [dad, mike] = (await auctionOn(onAdminDevice, (view) => view.auction.stage === 'bidding')).auction.players
-    await onAdminDevice.submit({ type: 'bid', playerId: dad.id, amount: 1, byAdmin: true })
-    await onAdminDevice.submit({ type: 'bid', playerId: mike.id, amount: 1, byAdmin: true })
+    await onAdminDevice.bid(1)
+    await onAdminDevice.bid(1)
     const finished = await auctionOn(onAdminDevice, isComplete)
 
     const second = await admin.createAuction({ name: 'Work pool', startingBalance: 100, tournamentYear: 2026 })

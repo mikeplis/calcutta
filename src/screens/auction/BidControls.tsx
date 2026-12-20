@@ -4,15 +4,15 @@ import type { Bidding, Player } from '../../rules/auction'
 import { Button, ErrorMessage, Field, Section, textInput } from '../components/ui'
 import { QuickBidButtons } from './QuickBidButtons'
 import { amountTyped } from '../amountTyped'
-import { wordsFor } from './turnTaker'
+import { wordsFor } from './controlWords'
 
 /**
  * Bid and pass for `player`, whose turn it is. The rules decide whether the
  * bid stands. A refusal is shown with its reason.
  *
  * `byAdmin` is true when the admin is acting as `player`. The controls then
- * carry the player's name and are amber where a player's own are blue, and
- * what they send is recorded as entered by the admin.
+ * carry the player's name and are amber where a player's own are blue. Who a
+ * turn is recorded for is the connection's decision, not theirs.
  */
 export function BidControls(props: { onThisDevice: OpenAuction; player: Player; bidding: Bidding; byAdmin: boolean }) {
   const { player, bidding, byAdmin } = props
@@ -24,11 +24,7 @@ export function BidControls(props: { onThisDevice: OpenAuction; player: Player; 
   async function send(which: 'bid' | 'pass') {
     setSending(which)
     setRefusal(null)
-    const sent = await props.onThisDevice.submit(
-      which === 'bid'
-        ? { type: 'bid', playerId: player.id, amount: amountTyped(amount), byAdmin }
-        : { type: 'passed', playerId: player.id, byAdmin },
-    )
+    const sent = await (which === 'bid' ? props.onThisDevice.bid(amountTyped(amount)) : props.onThisDevice.pass())
     setSending(null)
     if (!sent.ok) setRefusal(sent.reason)
   }
