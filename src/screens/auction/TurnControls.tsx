@@ -13,11 +13,9 @@ export function TurnControls(props: { onThisDevice: OpenAuction; bidding: Biddin
   const taker = props.me.turnTaker
   if (taker === null) return null
 
-  // A new turn starts with new controls, so a half-typed bid never carries over.
-  const turn = `${bidding.lotId} ${bidding.minimumBid} ${bidding.turnPlayerId} ${taker.byAdmin}`
   return (
     <BidControls
-      key={turn}
+      key={String(taker.byAdmin)}
       onThisDevice={props.onThisDevice}
       player={taker.player}
       bidding={bidding}
