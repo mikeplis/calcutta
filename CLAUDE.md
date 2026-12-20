@@ -11,7 +11,7 @@ This branch is V2, a rebuild. V1 is reachable through the `v1` git tag only and 
 - `npm run deploy` — build and deploy to Firebase Hosting, and deploy the `bracketFeed` function and the Firestore rules in `firestore.rules`. This replaces the live site. Only the user runs it.
 
 ### Emulator tests
-- A test file named `*.emulator.test.ts` runs only under `npm run test:emulator`. Any other `*.test.ts` is a pure test and must not import Firebase.
+- A test file named `*.emulator.test.ts` runs only under `npm run test:emulator`. Any other `*.test.ts` or `*.test.js` file is a pure test and must not import Firebase.
 - Get a simulated device from `startDevice()` in `src/testing/devices.ts`, and call `shutDownDevices` in `afterEach`. Each device has its own Firestore connection.
 - Parallel runs from different worktrees are safe. `scripts/emulator-test.ts` picks free ports for the emulator at start-up and keeps its config and logs in a temporary directory. Do not add an `emulators` block with fixed ports to `firebase.json`.
 - Set `FIRESTORE_EMULATOR_PORT` to pin the Firestore port for one run. Tests read the address from `FIRESTORE_EMULATOR_HOST`, which the command sets.
