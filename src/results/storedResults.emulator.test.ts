@@ -10,7 +10,7 @@ const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const NOON = Date.UTC(2026, 2, 19, 12)
 
-type FeedNow = SavedFeed | 'down' | 'not a bracket'
+type FeedNow = SavedFeed | 'down' | 'not a bracket' | 'a schedule without teams'
 
 /** A door that stays shut until `open` is called. */
 function door() {
@@ -38,6 +38,9 @@ function device(feedNow: FeedNow = 'complete') {
       await hold?.released
       if (answer === 'down') throw new Error('The feed is down.')
       if (answer === 'not a bracket') return 'Resource not found'
+      if (answer === 'a schedule without teams') {
+        return { championships: [{ year, games: [{ bracketPositionId: 201, teams: [] }] }] }
+      }
       return savedFeed(answer)
     },
   })
@@ -370,7 +373,7 @@ describe('a fetch that fails', () => {
     expect(saved.data()?.refreshing ?? {}).toEqual({})
   })
 
-  it.each(['down', 'not a bracket'] as const)(
+  it.each(['down', 'not a bracket', 'a schedule without teams'] as const)(
     'gives the stored copy with its age when the feed is %s',
     async (failure) => {
       await device('mid-round1-live').store.resultsFor(2026)
