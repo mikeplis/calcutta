@@ -56,7 +56,7 @@ const bracketQuery = new URLSearchParams({
 })
 const feed = await fetchJson<{ data: { championships: FeedChampionship[] } }>(`${BRACKET_URL}?${bracketQuery}`)
 const championship = feed.data.championships[0]
-if (championship === undefined) throw new Error(`The feed has no ${year} bracket yet.`)
+if (championship?.year !== year) throw new Error(`The feed has no ${year} bracket yet.`)
 
 // The scoreboard knows teams by the same slug as the bracket, but gives the
 // conference as a slug too. The standings have the conference's name.

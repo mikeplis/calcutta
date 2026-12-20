@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { bracketFromFeed } from '../../scripts/bracketFromFeed'
 import { bracketFor, teamsIn } from '../bracket/bracket'
+import { expandedFeed } from '../testing/expandedFeed'
 import { savedFeed, type SavedFeed } from './fixtures/feeds'
 import { readFeed, resultsFrom, teamIn, UnreadableFeed, type DecidedGames, type TeamResult } from './results'
 
@@ -145,6 +147,47 @@ describe('the complete tournament', () => {
 
     const winnersOf = (round: number) => idsWhere(teams, (team) => team.roundsWon.includes(round)).length
     expect([1, 2, 3, 4, 5, 6].map(winnersOf)).toEqual([32, 16, 8, 4, 2, 1])
+  })
+})
+
+describe('a field of 76 with 12 play-in games', () => {
+  const bracket = bracketFromFeed(expandedFeed().championships[0], () => 'Test')
+
+  it('gives the 12 play-in winners no win and eliminates the 12 losers', () => {
+    const feed = expandedFeed()
+    for (const game of feed.championships[0].games) {
+      if (game.bracketPositionId > 200) for (const team of game.teams) team.isWinner = false
+    }
+
+    const { teams, errors } = resultsFrom(bracket, readFeed(feed, bracket))
+
+    expect(idsWhere(teams, (team) => team.lostPlayIn && team.eliminated)).toEqual([
+      'lehigh',
+      'north-carolina-st',
+      'smu',
+      'test-team-105',
+      'test-team-106',
+      'test-team-107',
+      'test-team-108',
+      'test-team-109',
+      'test-team-110',
+      'test-team-111',
+      'test-team-112',
+      'umbc',
+    ])
+    expect(idsWhere(teams, (team) => team.eliminated)).toHaveLength(12)
+    expect(idsWhere(teams, (team) => team.roundsWon.length > 0)).toEqual([])
+    expect(errors).toEqual([])
+  })
+
+  it('has one team of the 76 left at the end, and as many winners of each round as the round has games', () => {
+    const { teams, errors } = resultsFrom(bracket, readFeed(expandedFeed(), bracket))
+
+    const winnersOf = (round: number) => idsWhere(teams, (team) => team.roundsWon.includes(round)).length
+    expect(Object.keys(teams)).toHaveLength(76)
+    expect(idsWhere(teams, (team) => !team.eliminated)).toEqual(['michigan'])
+    expect([1, 2, 3, 4, 5, 6].map(winnersOf)).toEqual([32, 16, 8, 4, 2, 1])
+    expect(errors).toEqual([])
   })
 })
 

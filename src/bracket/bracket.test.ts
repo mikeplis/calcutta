@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   bracketFor,
@@ -144,7 +145,12 @@ describe('looking a bracket up by tournament year', () => {
   })
 
   it('creates new auctions for the newest year that has a bracket', () => {
-    expect(latestBracketYear()).toBe(2026)
+    const shippedYears = readdirSync(new URL('./years', import.meta.url))
+      .filter((file) => /^\d{4}\.json$/.test(file))
+      .map((file) => Number(file.slice(0, 4)))
+
+    expect(latestBracketYear()).toBe(Math.max(...shippedYears))
+    expect(bracketFor(latestBracketYear())?.year).toBe(latestBracketYear())
   })
 })
 

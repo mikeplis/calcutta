@@ -68,7 +68,18 @@ export function bracketFromFeed(championship: FeedChampionship, conferenceOf: (t
 
   const playInInto = new Map<string, FeedGame>()
   for (const game of games.filter((game) => feedRound(game) === 1)) {
-    playInInto.set(`${game.victorBracketPositionId} ${game.victorGamePosition}`, game)
+    const place = `${game.victorBracketPositionId} ${game.victorGamePosition}`
+    const other = playInInto.get(place)
+    if (other !== undefined) {
+      throw new Error(
+        `Play-in games ${other.bracketPositionId} and ${game.bracketPositionId} both lead to game ${place}.`,
+      )
+    }
+    playInInto.set(place, game)
+  }
+
+  if (championship.year === 2027 && playInInto.size !== 12) {
+    throw new Error(`Expected 12 play-in games for 2027, found ${playInInto.size}.`)
   }
 
   // Sections 2 to 5 are the four regions. Which name sits on which section
