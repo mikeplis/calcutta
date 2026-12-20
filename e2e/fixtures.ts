@@ -33,14 +33,14 @@ export const test = base.extend<{ profiles: Profiles }>({
   },
 })
 
-export async function startAuction({ admin, first, second, spectator }: Profiles) {
+export async function startAuction({ admin, first, second, spectator }: Profiles, secondName = 'Bea') {
   await admin.goto('/')
   await admin.getByLabel('Auction name').fill('Family auction')
   await admin.getByLabel(/Starting balance/).fill('1000')
   await admin.getByRole('button', { name: 'Create auction' }).click()
   await expect(admin).toHaveURL(/\/a\/[^?]+$/)
   const link = admin.url()
-  for (const [page, name] of [[first, 'Ada'], [second, 'Bea']] as const) {
+  for (const [page, name] of [[first, 'Ada'], [second, secondName]] as const) {
     await page.goto(link)
     await page.getByLabel('Your name').fill(name)
     await page.getByRole('button', { name: 'Join', exact: true }).click()
