@@ -12,6 +12,7 @@ import { TurnControls } from './TurnControls'
 import { UndoControl } from './UndoControl'
 import { UndoNotice } from './UndoNotice'
 import { useSaleMoment } from './useSaleMoment'
+import { turnIdentity } from './turnIdentity'
 import { useTurnSound } from './turnSound'
 
 /**
@@ -29,8 +30,8 @@ export function AuctionPage(props: { view: OpenView; onThisDevice: OpenAuction }
   const { auction, me } = props.view
   const { bidding, players, tournamentYear } = auction
   const sale = useSaleMoment(auction.sold)
-  // Every bid, pass and sale adds to the history, so no two turns share a length.
-  useTurnSound(me.isMyTurn ? String(auction.history.length) : null)
+  const turn = turnIdentity(auction)
+  useTurnSound(me.isMyTurn ? turn : null)
   // There is always a lot up while the stage is `bidding`.
   if (bidding === null) return null
 
@@ -59,7 +60,7 @@ export function AuctionPage(props: { view: OpenView; onThisDevice: OpenAuction }
               <BiddingStatus players={players} bidding={bidding} me={me} />
             </div>
           </section>
-          <TurnControls onThisDevice={onThisDevice} bidding={bidding} me={me} />
+          <TurnControls key={turn} onThisDevice={onThisDevice} bidding={bidding} me={me} />
         </>
       )}
       <UndoControl onThisDevice={onThisDevice} auction={auction} me={me} />
