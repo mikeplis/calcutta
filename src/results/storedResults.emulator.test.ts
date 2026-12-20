@@ -1,4 +1,4 @@
-import { doc, setDoc, type Firestore } from 'firebase/firestore'
+import { doc, getDoc, setDoc, terminate, type Firestore } from 'firebase/firestore'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clearDocument } from '../testing/clearing'
 import { shutDownDevices, startDevice } from '../testing/devices'
@@ -7,12 +7,23 @@ import type { DecidedGames } from './results'
 import { storedResults } from './storedResults'
 
 const MINUTE = 60_000
+const HOUR = 60 * MINUTE
 const NOON = Date.UTC(2026, 2, 19, 12)
 
+type FeedNow = SavedFeed | 'down' | 'not a bracket'
+
+/** A door that stays shut until `open` is called. */
+function door() {
+  let open = () => {}
+  const opened = new Promise<void>((resolve) => (open = resolve))
+  return { open, opened }
+}
+
 /** A device with its own clock and its own line to the feed, both in the test's hands. */
-function device(feedNow: SavedFeed | 'down' | 'not a bracket' = 'complete') {
+function device(feedNow: FeedNow = 'complete') {
   const { firestore } = startDevice()
   const state = { feed: feedNow, time: NOON, fetches: 0, askedForFresh: [] as boolean[] }
+  let held: { asked: () => void; released: Promise<void> } | null = null
   const store = storedResults({
     firestore,
     now: () => state.time,
@@ -20,12 +31,47 @@ function device(feedNow: SavedFeed | 'down' | 'not a bracket' = 'complete') {
       state.fetches += 1
       state.askedForFresh.push(fresh)
       if (year !== 2026) throw new Error(`Asked the feed for ${year}.`)
-      if (state.feed === 'down') throw new Error('The feed is down.')
-      if (state.feed === 'not a bracket') return 'Resource not found'
-      return savedFeed(state.feed)
+      const answer = state.feed
+      const hold = held
+      held = null
+      hold?.asked()
+      await hold?.released
+      if (answer === 'down') throw new Error('The feed is down.')
+      if (answer === 'not a bracket') return 'Resource not found'
+      return savedFeed(answer)
     },
   })
-  return { firestore, state, store }
+
+  /**
+   * Asks for results and comes back once the feed has been called, with the
+   * feed's answer on its way. The answer is what the feed says now, however
+   * late `arrives` delivers it.
+   */
+  async function ask(says: FeedNow, options?: { force?: boolean }) {
+    const asked = door()
+    const released = door()
+    held = { asked: asked.open, released: released.opened }
+    state.feed = says
+    const results = store.resultsFor(2026, options)
+    await asked.opened
+    return {
+      arrives: () => {
+        released.open()
+        return results
+      },
+    }
+  }
+
+  return { firestore, state, store, ask }
+}
+
+/** What a device that has only just opened the page is given, without calling the feed. */
+async function onANewDevice(time = NOON) {
+  const opened = device('down')
+  opened.state.time = time
+  const loaded = await opened.store.resultsFor(2026)
+  expect(opened.state.fetches).toBe(0)
+  return loaded
 }
 
 /** What the README tells a developer to do in the Firebase console. */
@@ -146,7 +192,184 @@ describe('a forced fetch', () => {
   })
 })
 
+describe('a Refresh and an ordinary fetch that overlap', () => {
+  const refresh = { force: true }
+  const finished = { roundsWon: [1, 2, 3, 4, 5, 6], eliminated: false, lostPlayIn: false }
+
+  it.each([
+    { label: 'it begins last and answers first', begins: 'ordinary', answers: 'Refresh' },
+    { label: 'it begins last and answers last', begins: 'ordinary', answers: 'ordinary' },
+    { label: 'it begins first and answers first', begins: 'Refresh', answers: 'Refresh' },
+    { label: 'it begins first and answers last', begins: 'Refresh', answers: 'ordinary' },
+  ])('keep what Refresh found when $label', async (first) => {
+    const polling = device()
+    const refreshing = device()
+    const askOrdinary = () => polling.ask('mid-round1-live')
+    const askRefresh = () => refreshing.ask('complete', refresh)
+    let ordinary, forced
+    if (first.begins === 'ordinary') {
+      ordinary = await askOrdinary()
+      forced = await askRefresh()
+    } else {
+      forced = await askRefresh()
+      ordinary = await askOrdinary()
+    }
+
+    if (first.answers === 'ordinary') await ordinary.arrives()
+    const refreshed = await forced.arrives()
+    const polled = await ordinary.arrives()
+
+    expect(refreshed.results.teams['michigan']).toEqual(finished)
+    if (first.answers === 'Refresh') expect(polled.results.teams['michigan']).toEqual(finished)
+    expect((await onANewDevice()).results.teams['michigan']).toEqual(finished)
+    expect([polling.state.fetches, refreshing.state.fetches]).toEqual([1, 1])
+  })
+
+  it('keep what Refresh found when both are on one device', async () => {
+    const only = device()
+    const ordinary = await only.ask('mid-round1-live')
+    const forced = await only.ask('complete', refresh)
+
+    await forced.arrives()
+    const polled = await ordinary.arrives()
+
+    expect(polled.results.teams['michigan']).toEqual(finished)
+    expect((await onANewDevice()).results.teams['michigan']).toEqual(finished)
+  })
+
+  it.each([
+    ['an hour ahead', NOON + HOUR],
+    ['an hour behind', NOON - HOUR],
+    ['at the same time', NOON],
+  ])('keep what Refresh found when the other device has its clock %s', async (_, time) => {
+    const polling = device()
+    polling.state.time = time
+    const ordinary = await polling.ask('mid-round1-live')
+    const refreshing = device('complete')
+
+    await refreshing.store.resultsFor(2026, refresh)
+    const polled = await ordinary.arrives()
+
+    expect(polled).toMatchObject({ fetchedAt: NOON, ageMs: Math.max(0, time - NOON), fetchFailed: false })
+    const opened = await onANewDevice()
+    expect(opened.results.teams['michigan']).toEqual(finished)
+    expect(opened.fetchedAt).toBe(NOON)
+  })
+
+  it('keep what Refresh found even when it has fewer games', async () => {
+    const polling = device()
+    const ordinary = await polling.ask('complete')
+
+    await device('mid-round1-live').store.resultsFor(2026, refresh)
+    const polled = await ordinary.arrives()
+
+    for (const loaded of [polled, await onANewDevice()]) {
+      expect(loaded.results.teams['michigan'].roundsWon).toEqual([])
+      expect(loaded.results.teams['tcu'].roundsWon).toEqual([1])
+    }
+  })
+
+  it('give what Refresh found, with no warning, when the ordinary one fails after it', async () => {
+    const ordinary = await device().ask('down')
+
+    await device('complete').store.resultsFor(2026, refresh)
+    const polled = await ordinary.arrives()
+
+    expect(polled.results.teams['michigan']).toEqual(finished)
+    expect(polled).toMatchObject({ fetchedAt: NOON, fetchFailed: false })
+  })
+
+  it('keep what the ordinary one found when Refresh fails', async () => {
+    const ordinary = await device().ask('complete')
+    const forced = await device().ask('down', refresh)
+
+    const polled = await ordinary.arrives()
+    const refreshed = await forced.arrives()
+
+    expect(polled.results.teams['michigan']).toEqual(finished)
+    expect(refreshed.results.teams['michigan']).toEqual(finished)
+    expect(refreshed).toMatchObject({ fetchedAt: NOON, fetchFailed: true })
+    expect((await onANewDevice()).results.teams['michigan']).toEqual(finished)
+  })
+})
+
+describe('two Refreshes that overlap', () => {
+  const refresh = { force: true }
+
+  it.each(['older', 'newer'])('keep what the newer one found when the %s one answers first', async (answersFirst) => {
+    // The feed took back every later win between the two, so more games is not newer.
+    const older = await device().ask('complete', refresh)
+    const newer = await device().ask('mid-round1-live', refresh)
+
+    if (answersFirst === 'older') await older.arrives()
+    const fromNewer = await newer.arrives()
+    const fromOlder = await older.arrives()
+
+    expect(fromNewer.results.teams['michigan'].roundsWon).toEqual([])
+    if (answersFirst === 'newer') expect(fromOlder.results.teams['michigan'].roundsWon).toEqual([])
+    expect((await onANewDevice()).results.teams['michigan'].roundsWon).toEqual([])
+  })
+
+  it('keep what the older one found when the newer one fails', async () => {
+    const older = await device().ask('complete', refresh)
+    const newer = await device().ask('down', refresh)
+
+    await newer.arrives()
+    const fromOlder = await older.arrives()
+
+    expect(fromOlder.results.teams['michigan'].roundsWon).toEqual([1, 2, 3, 4, 5, 6])
+    expect((await onANewDevice()).results.teams['michigan'].roundsWon).toEqual([1, 2, 3, 4, 5, 6])
+  })
+})
+
+describe('a whole auction pressing Refresh at once', () => {
+  it('clears failed requests and leaves an earlier Refresh free to finish', { timeout: 20_000 }, async () => {
+    const pending = await device().ask('complete', { force: true })
+    const table = Array.from({ length: 14 }, () => device('down'))
+
+    const loaded = await Promise.all(table.map((each) => each.store.resultsFor(2026, { force: true })))
+
+    expect(loaded.every((answer) => answer.fetchFailed)).toBe(true)
+    const saved = await getDoc(doc(table[0].firestore, 'results', '2026'))
+    expect(Object.keys(saved.data()?.refreshing ?? {})).toHaveLength(1)
+    const result = await pending.arrives()
+    expect(result.results.teams['michigan'].roundsWon).toEqual([1, 2, 3, 4, 5, 6])
+  })
+
+  it('gives every device what the feed says', { timeout: 20_000 }, async () => {
+    const table = Array.from({ length: 14 }, () => device('complete'))
+
+    const loaded = await Promise.all(table.map((each) => each.store.resultsFor(2026, { force: true })))
+
+    for (const given of loaded) {
+      expect(given.results.teams['michigan'].roundsWon).toEqual([1, 2, 3, 4, 5, 6])
+      expect(given.fetchFailed).toBe(false)
+    }
+    expect(table.map((each) => each.state.fetches)).toEqual(table.map(() => 1))
+  })
+})
+
+describe('two ordinary fetches that overlap', () => {
+  it('keep what the first to answer found', async () => {
+    const slow = await device().ask('mid-round1-live')
+
+    await device('complete').store.resultsFor(2026)
+    const late = await slow.arrives()
+
+    for (const loaded of [late, await onANewDevice()]) {
+      expect(loaded.results.teams['michigan'].roundsWon).toEqual([1, 2, 3, 4, 5, 6])
+    }
+  })
+})
+
 describe('a fetch that fails', () => {
+  it('clears a failed Refresh from the shared document', async () => {
+    const { firestore, store } = device('down')
+    await store.resultsFor(2026, { force: true })
+    const saved = await getDoc(doc(firestore, 'results', '2026'))
+    expect(saved.data()?.refreshing ?? {}).toEqual({})
+  })
+
   it.each(['down', 'not a bracket'] as const)(
     'gives the stored copy with its age when the feed is %s',
     async (failure) => {
@@ -200,6 +423,33 @@ describe('a fetch that fails', () => {
     expect(only.state.fetches).toBe(2)
     expect(loaded.results.teams['michigan'].roundsWon).toEqual([1, 2, 3, 4, 5, 6])
     expect(loaded.fetchFailed).toBe(false)
+  })
+})
+
+describe('a database that cannot be reached', () => {
+  it.each([
+    ['an ordinary fetch', false],
+    ['a Refresh', true],
+  ])('keeps %s from calling the feed, and the results say so', async (_, force) => {
+    const only = device('complete')
+    await terminate(only.firestore)
+
+    const loaded = await only.store.resultsFor(2026, { force })
+
+    expect(only.state.fetches).toBe(0)
+    expect(loaded.results.teams['michigan'].roundsWon).toEqual([])
+    expect(loaded).toMatchObject({ fetchedAt: null, ageMs: null, fetchFailed: true })
+  })
+
+  it('once the feed has been called, still gives this device what the feed said', async () => {
+    const only = device()
+    const asked = await only.ask('complete', { force: true })
+    await terminate(only.firestore)
+
+    const loaded = await asked.arrives()
+
+    expect(loaded.results.teams['michigan'].roundsWon).toEqual([1, 2, 3, 4, 5, 6])
+    expect(loaded).toMatchObject({ fetchedAt: NOON, fetchFailed: false })
   })
 })
 
@@ -258,6 +508,39 @@ describe('a correction stored by hand', () => {
     expect(first.state.fetches).toBe(1)
     expect(loaded.results.teams['uconn'].eliminated).toBe(false)
     expect(loaded.results.teams['michigan'].eliminated).toBe(true)
+  })
+
+  it.each([
+    ['an ordinary fetch', false, 'complete'],
+    ['a Refresh', true, 'complete'],
+    ['a Refresh that fails', true, 'down'],
+  ] as const)('made during %s shows in its results, and stays', async (_, force, says) => {
+    await device('complete').store.resultsFor(2026)
+    const fetching = device()
+    fetching.state.time = NOON + 10 * MINUTE
+    const asked = await fetching.ask(says, { force })
+    await correctByHand(fetching.firestore, uconnWon)
+
+    const loaded = await asked.arrives()
+
+    for (const given of [loaded, await onANewDevice()]) {
+      expect(given.results.teams['uconn'].roundsWon).toEqual([1, 2, 3, 4, 5, 6])
+      expect(given.results.teams['michigan'].eliminated).toBe(true)
+    }
+  })
+
+  it('survives a Refresh and the older fetch it overtook', async () => {
+    const ordinary = await device().ask('mid-round1-live')
+    const refreshing = device('complete')
+    await correctByHand(refreshing.firestore, uconnWon)
+
+    await refreshing.store.resultsFor(2026, { force: true })
+    const polled = await ordinary.arrives()
+
+    for (const given of [polled, await onANewDevice()]) {
+      expect(given.results.teams['uconn'].roundsWon).toEqual([1, 2, 3, 4, 5, 6])
+      expect(given.results.teams['michigan'].eliminated).toBe(true)
+    }
   })
 
   it('applies when the feed cannot be fetched and has never been', async () => {
