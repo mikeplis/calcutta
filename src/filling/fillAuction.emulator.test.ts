@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { connectDevice } from '../connection/connection'
+import { auctionFrom } from '../rules/auction'
 import { shutDownDevices, startDevice } from '../testing/devices'
 import { LOTS_2026 } from '../testing/lots'
 import { auctionOn } from '../testing/watching'
-import { fillAuction } from './fillAuction'
+import { fillAuction, filledAuction } from './fillAuction'
 
 afterEach(shutDownDevices)
 
@@ -21,6 +22,9 @@ describe('filling an auction through the connection', () => {
     expect(auction.tournamentYear).toBe(2026)
     expect(auction.players.map((player) => player.name)).toEqual(['Dad', 'Mike', 'Sue', 'Bob'])
     expect(auction.sold.map((lot) => lot.lotId)).toEqual(LOTS_2026)
+    // Every turn was stored for the player it was planned for, as entered by the admin.
+    const planned = filledAuction({ players: 4, tournamentYear: 2026, lots: LOTS_2026 })
+    expect(auction).toEqual(auctionFrom(planned, LOTS_2026))
     // Every stored action counted: none was refused or lost on the way in.
     expect(auction.history.filter((entry) => entry.type !== 'sold')).toHaveLength(filled.actions - 6)
     expect(steps.at(-1)).toEqual([filled.actions, filled.actions])

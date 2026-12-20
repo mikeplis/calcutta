@@ -12,9 +12,9 @@ const movedOn = { ok: false, reason: 'The auction moved on before that reached i
 describe('two devices sending the same thing for the auction they are both looking at', () => {
   it('undoes one turn when two admin devices tap Undo for one mistake', async () => {
     const { auctionId, adminKey, onAdminDevice, onDadsDevice, onMikesDevice, dad, mike } = await auctionWithDadAndMike()
-    await onDadsDevice.submit({ type: 'bid', playerId: dad.id, amount: 5, byAdmin: false })
+    await onDadsDevice.bid(5)
     // The mistake: Mike meant $6.
-    await onMikesDevice.submit({ type: 'bid', playerId: mike.id, amount: 60, byAdmin: false })
+    await onMikesDevice.bid(60)
     const onDevelopersLaptop = connectDevice(startDevice()).openAuction(auctionId, adminKey)
     await openOn(onAdminDevice, turnsTaken(2))
     await openOn(onDevelopersLaptop, turnsTaken(2))
@@ -35,23 +35,23 @@ describe('two devices sending the same thing for the auction they are both looki
   })
 
   it('takes one bid when a player and the admin acting as them both send it, and does not open the next lot with the other', async () => {
-    const { onAdminDevice, onDadsDevice, onMikesDevice, dad, mike } = await auctionWithDadAndMike()
+    const { onAdminDevice, onDadsDevice, onMikesDevice, dad } = await auctionWithDadAndMike()
     // Dad buys the first lot for $40 and Mike the second for $90, so Dad has $60 and Mike $10.
-    await onDadsDevice.submit({ type: 'bid', playerId: dad.id, amount: 40, byAdmin: false })
-    await onMikesDevice.submit({ type: 'passed', playerId: mike.id, byAdmin: false })
-    await onDadsDevice.submit({ type: 'passed', playerId: dad.id, byAdmin: false })
+    await onDadsDevice.bid(40)
+    await onMikesDevice.pass()
+    await onDadsDevice.pass()
     // Dad cannot beat $90, so the lot sells at once.
-    await onMikesDevice.submit({ type: 'bid', playerId: mike.id, amount: 90, byAdmin: false })
+    await onMikesDevice.bid(90)
     // Mike passes the right to open the third lot to Dad.
-    await onMikesDevice.submit({ type: 'passed', playerId: mike.id, byAdmin: false })
+    await onMikesDevice.pass()
     await openOn(onDadsDevice, turnsTaken(5))
     await openOn(onAdminDevice, turnsTaken(5))
 
     // Mike cannot beat $20, so the first bid to arrive sells the lot and Dad
     // has first right to open the next, where the same bid would be legal.
     const results = await Promise.all([
-      onDadsDevice.submit({ type: 'bid', playerId: dad.id, amount: 20, byAdmin: false }),
-      onAdminDevice.submit({ type: 'bid', playerId: dad.id, amount: 20, byAdmin: true }),
+      onDadsDevice.bid(20),
+      onAdminDevice.bid(20),
     ])
 
     expect(results.filter((result) => result.ok)).toHaveLength(1)
@@ -69,14 +69,14 @@ describe('two devices sending the same thing for the auction they are both looki
 
 describe('a device sending one thing straight after another', () => {
   it('is not refused for the change it made itself', async () => {
-    const { onAdminDevice, dad, mike } = await auctionWithDadAndMike()
+    const { onAdminDevice, dad } = await auctionWithDadAndMike()
     await openOn(onAdminDevice, (view) => view.auction.stage === 'bidding')
 
     // Nothing here waits for the device to be shown its own bid.
-    expect(await onAdminDevice.submit({ type: 'bid', playerId: dad.id, amount: 5, byAdmin: true })).toEqual({ ok: true })
-    expect(await onAdminDevice.submit({ type: 'bid', playerId: mike.id, amount: 6, byAdmin: true })).toEqual({ ok: true })
+    expect(await onAdminDevice.bid(5)).toEqual({ ok: true })
+    expect(await onAdminDevice.bid(6)).toEqual({ ok: true })
     expect(await onAdminDevice.submit({ type: 'undone' })).toEqual({ ok: true })
-    expect(await onAdminDevice.submit({ type: 'passed', playerId: mike.id, byAdmin: true })).toEqual({ ok: true })
+    expect(await onAdminDevice.pass()).toEqual({ ok: true })
 
     const seen = await auctionOn(onAdminDevice, (view) => view.auction.sold.length === 1)
     expect(seen.auction.sold).toEqual([{ lotId: LOTS_2026[0], playerId: dad.id, price: 5 }])
@@ -86,7 +86,7 @@ describe('a device sending one thing straight after another', () => {
     const { onDadsDevice, dad, mike } = await auctionWithDadAndMike()
     await openOn(onDadsDevice, (view) => view.auction.stage === 'bidding')
 
-    await onDadsDevice.submit({ type: 'bid', playerId: dad.id, amount: 5, byAdmin: false })
+    await onDadsDevice.bid(5)
 
     const view = onDadsDevice.current()
     expect(view.status === 'open' && view.auction.bidding).toMatchObject({
@@ -105,8 +105,8 @@ describe('a device that sends a turn after the auction moved on, where the turn 
     await openOn(onDadsDevice, (view) => view.auction.stage === 'bidding')
 
     const results = await Promise.all([
-      onDadsDevice.submit({ type: 'bid', playerId: dad.id, amount: 5, byAdmin: false }),
-      onDadsLaptop.submit({ type: 'bid', playerId: dad.id, amount: 7, byAdmin: false }),
+      onDadsDevice.bid(5),
+      onDadsLaptop.bid(7),
     ])
 
     expect(results.filter((result) => !result.ok)).toEqual([{ ok: false, reason: "It is Mike's turn, not Dad's." }])

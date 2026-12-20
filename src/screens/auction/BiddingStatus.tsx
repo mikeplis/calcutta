@@ -10,7 +10,6 @@ const label = 'text-xs tracking-wide text-slate-400 uppercase'
  */
 export function BiddingStatus(props: { players: Player[]; bidding: Bidding; me: Me }) {
   const { bidding, me } = props
-  const myTurn = me.player?.id === bidding.turnPlayerId
   const turnName = nameOf(props.players, bidding.turnPlayerId)
 
   return (
@@ -32,7 +31,7 @@ export function BiddingStatus(props: { players: Player[]; bidding: Bidding; me: 
       </div>
       <div className="min-w-0 text-right">
         <dt className={label}>{bidding.highBid === null ? 'Right to open' : 'Turn'}</dt>
-        <dd className={`break-words ${myTurn ? 'font-semibold text-sky-400' : ''}`}>{myTurn ? 'You' : turnName}</dd>
+        <dd className={`break-words ${me.isMyTurn ? 'font-semibold text-sky-400' : ''}`}>{me.isMyTurn ? 'You' : turnName}</dd>
       </div>
     </dl>
   )

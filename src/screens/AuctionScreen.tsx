@@ -46,7 +46,7 @@ export function AuctionScreen(props: { auctionId: string; adminKey: string | nul
         case 'bidding':
           // A device that is nobody here is asked who it is before it sees the
           // auction. The admin is never asked: they may be running it without playing.
-          if (view.me.player === null && !view.me.isAdmin && !view.me.isSpectator) {
+          if (view.me.mustChooseWhoYouAre) {
             return <AuctionStartedScreen view={view} onThisDevice={onThisDevice} />
           }
           return <AuctionPage view={view} onThisDevice={onThisDevice} />

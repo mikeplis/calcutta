@@ -29,9 +29,8 @@ export function AuctionPage(props: { view: OpenView; onThisDevice: OpenAuction }
   const { auction, me } = props.view
   const { bidding, players, tournamentYear } = auction
   const sale = useSaleMoment(auction.sold)
-  const myTurn = bidding !== null && me.player?.id === bidding.turnPlayerId
   // Every bid, pass and sale adds to the history, so no two turns share a length.
-  useTurnSound(myTurn ? String(auction.history.length) : null)
+  useTurnSound(me.isMyTurn ? String(auction.history.length) : null)
   // There is always a lot up while the stage is `bidding`.
   if (bidding === null) return null
 
@@ -60,7 +59,7 @@ export function AuctionPage(props: { view: OpenView; onThisDevice: OpenAuction }
               <BiddingStatus players={players} bidding={bidding} me={me} />
             </div>
           </section>
-          <TurnControls onThisDevice={onThisDevice} players={players} bidding={bidding} me={me} />
+          <TurnControls onThisDevice={onThisDevice} bidding={bidding} me={me} />
         </>
       )}
       <UndoControl onThisDevice={onThisDevice} auction={auction} me={me} />

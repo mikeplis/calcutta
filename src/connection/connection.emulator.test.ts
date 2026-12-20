@@ -32,7 +32,7 @@ describe('creating an auction', () => {
 
     const lobby = await auctionOn(connection.openAuction(auctionId))
 
-    expect(lobby.me).toEqual({ player: null, isSpectator: false, isAdmin: true, adminKey })
+    expect(lobby.me).toMatchObject({ player: null, isSpectator: false, isAdmin: true, adminKey })
   })
 
   it('leaves a device that only opened the link as neither admin nor player', async () => {
@@ -41,7 +41,7 @@ describe('creating an auction', () => {
 
     const lobby = await auctionOn(visitor.openAuction(auctionId))
 
-    expect(lobby.me).toEqual({ player: null, isSpectator: false, isAdmin: false, adminKey: null })
+    expect(lobby.me).toMatchObject({ player: null, isSpectator: false, isAdmin: false, adminKey: null })
   })
 
   it('is refused, with the reason, when the auction has no name', async () => {
@@ -128,7 +128,7 @@ describe('joining the lobby', () => {
     await onAdminDevice.join('Dad')
 
     const lobby = await auctionOn(onAdminDevice, (seen) => seen.me.player !== null)
-    expect(lobby.me).toEqual({ player: lobby.auction.players[0], isSpectator: false, isAdmin: true, adminKey })
+    expect(lobby.me).toMatchObject({ player: lobby.auction.players[0], isSpectator: false, isAdmin: true, adminKey })
     expect(lobby.me.player?.name).toBe('Dad')
   })
 
@@ -208,7 +208,7 @@ describe('two auctions created separately', () => {
 
     const workLobbyForMike = await auctionOn(mike.openAuction(work.auctionId))
     expect(workLobbyForMike.auction).toMatchObject({ name: 'Work friends', startingBalance: 250, players: [] })
-    expect(workLobbyForMike.me).toEqual({ player: null, isSpectator: false, isAdmin: false, adminKey: null })
+    expect(workLobbyForMike.me).toMatchObject({ player: null, isSpectator: false, isAdmin: false, adminKey: null })
 
     const workLobbyForFamilyAdmin = await auctionOn(family.connection.openAuction(work.auctionId))
     expect(workLobbyForFamilyAdmin.me.isAdmin).toBe(false)

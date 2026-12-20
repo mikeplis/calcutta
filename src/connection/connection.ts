@@ -9,8 +9,11 @@
 
 import { collection, doc, onSnapshot, runTransaction, setDoc, type Firestore } from 'firebase/firestore'
 import { bracketFor } from '../bracket/bracket'
-import { auctionFrom, judge, type Action, type Auction, type Player } from '../rules/auction'
+import { auctionFrom, judge, type Action, type Auction } from '../rules/auction'
 import type { DeviceMemory } from './deviceMemory'
+import { roleOf, type Me, type Remembered } from './role'
+
+export type { Me, TurnTaker } from './role'
 
 export interface AuctionDetails {
   name: string
@@ -22,17 +25,6 @@ export type Created = { ok: true; auctionId: string; adminKey: string } | { ok: 
 
 /** How an attempt to change the auction went. `reason` is fit to show to the person. */
 export type Submitted = { ok: true } | { ok: false; reason: string }
-
-/** Who this device is in one auction. */
-export interface Me {
-  /** The player this device is, or null if it is not one. */
-  player: Player | null
-  /** True once the device has chosen to watch. A spectator is never a player. */
-  isSpectator: boolean
-  isAdmin: boolean
-  /** Held by admin devices only. It goes in the admin link. */
-  adminKey: string | null
-}
 
 export interface OpenView {
   status: 'open'
@@ -48,8 +40,8 @@ export type AuctionView =
   | { status: 'failed' }
   | OpenView
 
-/** Every action a device can add to an auction that already exists. */
-export type SubmittedAction = Exclude<Action, { type: 'created' }>
+/** What the admin does other than take a turn. */
+export type SubmittedAction = Extract<Action, { type: 'added' | 'removed' | 'started' | 'undone' }>
 
 /** One auction as this device sees it. */
 export interface OpenAuction {
@@ -64,19 +56,27 @@ export interface OpenAuction {
   /** Joins the lobby under `name` and makes this device that player. */
   join(name: string): Promise<Submitted>
   /**
-   * Adds an action if the rules allow it against the auction as it is at that
-   * moment. Adding a player, removing one, Start and undo are refused on a
-   * device that is not the admin. A bid or pass is refused unless it is for the
-   * player this device is, or is marked `byAdmin` on an admin device.
-   *
-   * A bid, a pass and an undo are meant for the auction the device was
-   * showing when it was sent. While the device is subscribed, one of those is
-   * refused if anything has been added to the auction since, even where the
-   * rules would still allow it: a second Undo for one mistake, or a bid that
-   * would now open the next lot. A device that is not subscribed is showing
-   * nothing, and what it sends is judged by the rules alone.
+   * Adds a player, removes one, presses Start or undoes a turn, if the rules
+   * allow it against the auction as it is at that moment. Refused on a device
+   * that is not the admin. An undo is also refused once the auction has moved
+   * on, as a bid is.
    */
   submit(action: SubmittedAction): Promise<Submitted>
+  /**
+   * Bids `amount` dollars for this device's `turnTaker`, recorded as entered by
+   * the admin when the admin is acting as them. Refused if it has none.
+   *
+   * A bid, a pass and an undo are meant for the auction the device was
+   * showing when it was sent, and for the player whose turn it was then. Each
+   * is refused if anything has been added to the auction since, even where
+   * the rules would still allow it: a second Undo for one mistake, or a bid
+   * that would now open the next lot. A device that is not subscribed is
+   * showing nothing, so what it sends is meant for the auction as it is when
+   * the connection first reads it.
+   */
+  bid(amount: number): Promise<Submitted>
+  /** Passes for this device's `turnTaker`, on the same terms as `bid`. */
+  pass(): Promise<Submitted>
   /**
    * Makes this device an existing player, taking the answer at face value
    * (ADR 0002). Only the device's memory changes. The auction does not.
@@ -114,18 +114,13 @@ interface StoredAuction {
   adminKey: string
 }
 
-interface Remembered {
-  playerId: string | null
-  spectator: boolean
-  adminKey: string | null
-}
-
 const RECENT_AUCTIONS_KEY = 'calcutta.recent'
 
-/** The actions only an admin device may submit. */
-const ADMIN_ONLY: ReadonlySet<Action['type']> = new Set(['added', 'removed', 'started', 'undone'])
+const NO_SUCH_AUCTION = 'This auction does not exist.'
 
 const NOT_THE_ADMIN = 'Only the admin can do that.'
+
+const NO_TURN_TO_TAKE = 'This device is not a player, so it has no turn to take.'
 
 const UNREACHABLE = 'Could not reach the auction. Check your connection and try again.'
 
@@ -236,7 +231,7 @@ export function connectDevice(device: {
     }
 
     function showAuction(): void {
-      if (actions === null) return
+      if (actions === null || trueAdminKey === null) return
       const auction = auctionFrom(actions, lotsSoldIn(actions))
       const offered = offeredAdminKeys.get(auctionId)
       if (offered !== undefined) {
@@ -248,14 +243,7 @@ export function connectDevice(device: {
         visitRemembered = true
         rememberVisit(auctionId, auction.name)
       }
-      const { playerId, spectator, adminKey } = remembered(auctionId)
-      const player = auction.players.find((candidate) => candidate.id === playerId) ?? null
-      const isAdmin = adminKey !== null && adminKey === trueAdminKey
-      show({
-        status: 'open',
-        auction,
-        me: { player, isSpectator: spectator && player === null, isAdmin, adminKey: isAdmin ? adminKey : null },
-      })
+      show({ status: 'open', auction, me: roleOf(remembered(auctionId), auction, trueAdminKey) })
     }
 
     function subscribe(listener: () => void): () => void {
@@ -293,25 +281,37 @@ export function connectDevice(device: {
       }
     }
 
-    /** Adds `action` if it is legal, and gives back the list it produced. */
-    async function add(action: SubmittedAction): Promise<{ ok: true; actions: Action[] } | { ok: false; reason: string }> {
+    /**
+     * Adds the action `actionFor` gives for this device's role, if it is
+     * legal, and gives back the list it produced.
+     */
+    async function add(actionFor: (me: Me) => Action | { refused: string }): Promise<Added> {
+      const device = remembered(auctionId)
       // How long the list was when the device sent this. A position in the
       // list is not about the device, and it is not stored (ADR 0002).
-      const seen = FOR_THE_AUCTION_AS_SEEN.has(action.type) ? (actions?.length ?? null) : null
-      let added: { ok: true; actions: Action[] } | { ok: false; reason: string }
+      let seen = actions?.length ?? null
+      let added: Added
       try {
         // Firestore reruns this if another device wrote in between, so the
         // action is always judged against the list it will be added to.
-        added = await runTransaction(firestore, async (transaction) => {
+        added = await runTransaction(firestore, async (transaction): Promise<Added> => {
           const stored = (await transaction.get(reference)).data() as StoredAuction | undefined
-          const before = stored?.actions ?? []
+          if (stored === undefined) return { ok: false, reason: NO_SUCH_AUCTION }
+          const before = stored.actions
+          const lots = lotsSoldIn(before)
+          seen ??= before.length
+          // The list only grows, so its first `seen` actions are the auction
+          // this was sent for. Taking the role from those keeps a turn with
+          // the player it was meant for, even on a rerun.
+          const action = actionFor(roleOf(device, auctionFrom(before.slice(0, seen), lots), stored.adminKey))
+          if ('refused' in action) return { ok: false, reason: action.refused }
           // The rules go first: their reason says more than "it moved on".
-          const verdict = judge(before, action, lotsSoldIn(before))
-          if (!verdict.legal) return { ok: false as const, reason: verdict.reason }
-          if (seen !== null && before.length !== seen) return { ok: false as const, reason: MOVED_ON }
+          const verdict = judge(before, action, lots)
+          if (!verdict.legal) return { ok: false, reason: verdict.reason }
+          if (FOR_THE_AUCTION_AS_SEEN.has(action.type) && before.length !== seen) return { ok: false, reason: MOVED_ON }
           const after = [...before, action]
           transaction.update(reference, { actions: after })
-          return { ok: true as const, actions: after }
+          return { ok: true, actions: after }
         })
       } catch (error) {
         console.error(error)
@@ -327,25 +327,19 @@ export function connectDevice(device: {
     }
 
     async function submit(action: SubmittedAction): Promise<Submitted> {
-      // The admin key is not checked against the stored one: the auction is
-      // open to anyone with the link (ADR 0002). This keeps a device that
-      // never opened the admin link from running the lobby by accident.
-      const { playerId, adminKey } = remembered(auctionId)
-      if (ADMIN_ONLY.has(action.type) && adminKey === null) return { ok: false, reason: NOT_THE_ADMIN }
-      if (action.type === 'bid' || action.type === 'passed') {
-        // A turn is taken by the player it belongs to, on a device that is
-        // that player, or entered for them by the admin and recorded as such.
-        if (action.byAdmin && adminKey === null) return { ok: false, reason: NOT_THE_ADMIN }
-        if (!action.byAdmin && action.playerId !== playerId) {
-          return { ok: false, reason: 'This device is not that player.' }
-        }
-      }
-      const added = await add(action)
-      return added.ok ? { ok: true } : added
+      return withoutActions(await add((me) => (me.isAdmin ? action : { refused: NOT_THE_ADMIN })))
+    }
+
+    async function bid(amount: number): Promise<Submitted> {
+      return withoutActions(await add((me) => turnFor(me, { type: 'bid', amount })))
+    }
+
+    async function pass(): Promise<Submitted> {
+      return withoutActions(await add((me) => turnFor(me, { type: 'passed' })))
     }
 
     async function join(name: string): Promise<Submitted> {
-      const added = await add({ type: 'joined', name })
+      const added = await add(() => ({ type: 'joined', name }))
       if (!added.ok) return added
       // The newest player in the list this join produced is the one who joined.
       const joined = auctionFrom(added.actions, lotsSoldIn(added.actions)).players.at(-1)
@@ -375,6 +369,8 @@ export function connectDevice(device: {
       subscribe,
       join,
       submit,
+      bid,
+      pass,
       choosePlayer,
       watch,
       chooseAgain,
@@ -384,6 +380,20 @@ export function connectDevice(device: {
   }
 
   return { createAuction, openAuction, recentAuctions }
+}
+
+/** How an attempt to add an action went, with the list it produced. */
+type Added = { ok: true; actions: Action[] } | { ok: false; reason: string }
+
+function withoutActions(added: Added): Submitted {
+  return added.ok ? { ok: true } : added
+}
+
+/** The bid or pass to add when a device takes a turn, for the player the turn is for. */
+function turnFor(me: Me, turn: { type: 'bid'; amount: number } | { type: 'passed' }): Action | { refused: string } {
+  // A player's device with no turn to take sends it as that player's, and the rules say why it cannot stand.
+  const { player, byAdmin } = me.turnTaker ?? { player: me.player, byAdmin: false }
+  return player === null ? { refused: NO_TURN_TO_TAKE } : { ...turn, playerId: player.id, byAdmin }
 }
 
 /**
