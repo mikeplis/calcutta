@@ -323,6 +323,19 @@ describe('two Refreshes that overlap', () => {
 })
 
 describe('a whole auction pressing Refresh at once', () => {
+  it('clears failed requests and leaves an earlier Refresh free to finish', { timeout: 20_000 }, async () => {
+    const pending = await device().ask('complete', { force: true })
+    const table = Array.from({ length: 14 }, () => device('down'))
+
+    const loaded = await Promise.all(table.map((each) => each.store.resultsFor(2026, { force: true })))
+
+    expect(loaded.every((answer) => answer.fetchFailed)).toBe(true)
+    const saved = await getDoc(doc(table[0].firestore, 'results', '2026'))
+    expect(Object.keys(saved.data()?.refreshing ?? {})).toHaveLength(1)
+    const result = await pending.arrives()
+    expect(result.results.teams['michigan'].roundsWon).toEqual([1, 2, 3, 4, 5, 6])
+  })
+
   it('gives every device what the feed says', { timeout: 20_000 }, async () => {
     const table = Array.from({ length: 14 }, () => device('complete'))
 

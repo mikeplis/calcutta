@@ -34,8 +34,10 @@ import {
   deleteField,
   doc,
   getDoc,
+  getDocFromServer,
   runTransaction,
   serverTimestamp,
+  type FieldValue,
   type Firestore,
   type Timestamp,
 } from 'firebase/firestore'
@@ -128,14 +130,14 @@ export function storedResults(device: {
     }
 
     const fetchId = doc(collection(firestore, 'results')).id
-    const sayRefreshBegan = () =>
+    const noteRefresh = (note: FieldValue) =>
       runTransaction(firestore, async (transaction) => {
-        transaction.set(stored, { refreshing: { [fetchId]: serverTimestamp() } }, { merge: true })
+        transaction.set(stored, { refreshing: { [fetchId]: note } }, { merge: true })
       })
 
     let copy: Stored
     try {
-      const [snapshot] = await Promise.all([getDoc(stored), force ? sayRefreshBegan() : null])
+      const [snapshot] = await Promise.all([getDoc(stored), force ? noteRefresh(serverTimestamp()) : null])
       copy = snapshot.data() ?? {}
     } catch {
       // Without the stored copy there are no corrections to apply, so
@@ -154,18 +156,30 @@ export function storedResults(device: {
       // The stored copy answers instead.
     }
 
+    const overtaken = (latest: Stored) =>
+      force ? !(fetchId in (latest.refreshing ?? {})) : (latest.kept ?? 0) !== (copy.kept ?? 0)
+
+    if (fetched === null) {
+      let latest: Stored
+      try {
+        latest = (await getDocFromServer(stored)).data() ?? {}
+      } catch {
+        return resultsIn(copy, true)
+      }
+      if (overtaken(latest)) return resultsIn(latest, false)
+      if (force) {
+        // Each device removes only its own marker. A read-modify-write would
+        // make the whole table retry against each other during an outage.
+        await noteRefresh(deleteField()).catch(() => {})
+      }
+      return resultsIn(latest, true)
+    }
+
     try {
-      // The document may have changed while the feed was answering, so it is
-      // read again. Firestore reruns this if it changes once more.
       return await runTransaction(firestore, async (transaction) => {
         const latest: Stored = (await transaction.get(stored)).data() ?? {}
+        if (overtaken(latest)) return resultsIn(latest, false)
         const { kept = 0, refreshing = {} } = latest
-        const isOvertaken = force ? !(fetchId in refreshing) : kept !== (copy.kept ?? 0)
-        if (isOvertaken) return resultsIn(latest, false)
-        if (fetched === null) {
-          if (force) transaction.update(stored, { [`refreshing.${fetchId}`]: deleteField() })
-          return resultsIn(latest, true)
-        }
         const next = {
           ...fetched,
           kept: kept + 1,
@@ -176,7 +190,7 @@ export function storedResults(device: {
       })
     } catch {
       // What was fetched is still good for this device. The next ask fetches again.
-      return resultsIn({ ...copy, ...fetched }, fetched === null)
+      return resultsIn({ ...copy, ...fetched }, false)
     }
   }
 
