@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { bracketFromFeed } from '../../scripts/bracketFromFeed'
 import { bracketFor } from '../bracket/bracket'
 import { savedFeed, type SavedFeed } from '../results/fixtures/feeds'
 import { readFeed, resultsFrom, type Results, type TeamResult } from '../results/results'
+import { expandedFeed } from '../testing/expandedFeed'
 import { leaderboardFor } from './leaderboard'
 
 function bracket2026() {
@@ -349,5 +351,88 @@ describe('a lot the bracket does not have', () => {
     const leaderboard = board({ Dad: ['north-1'] }, at('complete'))
 
     expect(leaderboard.players).toMatchObject([{ name: 'Dad', points: 0, teams: [] }])
+  })
+})
+
+describe('a field of 76, imported and scored from one feed', () => {
+  const owned = { Dad: ['midwest-1'], Mike: ['west-12-13'], Sue: ['east-14-15-16'], Bob: ['west-11'] }
+
+  const boardOf = (feed: ReturnType<typeof expandedFeed>) => {
+    const bracket = bracketFromFeed(feed.championships[0], () => 'Test')
+    return leaderboardFor(auctionOf(owned), bracket, resultsFrom(bracket, readFeed(feed, bracket)))
+  }
+
+  const teamsOf = (feed: ReturnType<typeof expandedFeed>, name: string) =>
+    boardOf(feed)
+      .players.find((player) => player.name === name)
+      ?.teams.map(
+        (team) => `${team.seed} ${team.teams.map((each) => each.name).join(' or ')}: ${team.points} ${team.status}`,
+      )
+
+  const withoutResultsAfter = (lastGame: number) => {
+    const feed = expandedFeed()
+    for (const game of feed.championships[0].games) {
+      if (game.bracketPositionId > lastGame) for (const team of game.teams) team.isWinner = false
+    }
+    return feed
+  }
+
+  it('shows both teams of each play-in slot in a bundle before any game', () => {
+    const feed = expandedFeed('before-any-game')
+
+    expect(teamsOf(feed, 'Mike')).toEqual([
+      '12 Test Team 110 or High Point: 0 notYetPlayed',
+      '13 Hawaii: 0 notYetPlayed',
+    ])
+    expect(teamsOf(feed, 'Sue')).toEqual([
+      '14 North Dakota St.: 0 notYetPlayed',
+      '15 Test Team 107 or Furman: 0 notYetPlayed',
+      '16 Test Team 105 or Siena: 0 notYetPlayed',
+    ])
+    expect(boardOf(feed).stillAlive).toHaveLength(64)
+  })
+
+  it('puts each of the 12 play-in winners in place of its pair for no points', () => {
+    const board = boardOf(withoutResultsAfter(112))
+
+    const slots = board.stillAlive
+      .filter((slot) => slot.lostPlayIn !== null)
+      .map((slot) => `${slot.teams.map((team) => team.name).join(' or ')} over ${slot.lostPlayIn?.name}`)
+    expect(slots.sort()).toEqual([
+      'Akron over Test Team 112',
+      'Furman over Test Team 107',
+      'High Point over Test Team 110',
+      'Howard over UMBC',
+      'Idaho over Test Team 108',
+      'Long Island over Test Team 106',
+      'McNeese over Test Team 111',
+      'Miami (Ohio) over SMU',
+      'Northern Iowa over Test Team 109',
+      'Prairie View A&M over Lehigh',
+      'Siena over Test Team 105',
+      'Texas over NC State',
+    ])
+    expect(board.stillAlive).toHaveLength(64)
+    expect(new Set(board.stillAlive.map((team) => `${team.points} ${team.status}`))).toEqual(
+      new Set(['0 notYetPlayed']),
+    )
+  })
+
+  it('gives a play-in winner its seed for its first win after the play-in game', () => {
+    expect(teamsOf(withoutResultsAfter(218), 'Mike')).toEqual(['12 High Point: 0 notYetPlayed', '13 Hawaii: 0 notYetPlayed'])
+    expect(teamsOf(withoutResultsAfter(219), 'Mike')).toEqual(['12 High Point: 12 alive', '13 Hawaii: 0 notYetPlayed'])
+  })
+
+  it('ends with the points worked out by hand and the champion’s owner', () => {
+    const board = boardOf(expandedFeed())
+
+    expect(board.players).toMatchObject([
+      { rank: 1, name: 'Bob', points: 11 * (1 + 2) },
+      { rank: 2, name: 'Dad', points: 1 + 2 + 3 + 4 + 5 + 6 },
+      { rank: 3, name: 'Mike', points: 12 },
+      { rank: 4, name: 'Sue', points: 0 },
+    ])
+    expect(board.champion?.team.name).toBe('Michigan')
+    expect(board.champion?.owner?.name).toBe('Dad')
   })
 })
