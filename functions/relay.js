@@ -39,10 +39,10 @@ const SOURCES = [
   },
 ]
 
-/** True if `bracket` is a feed response with games in it, and not an error page or an empty answer. */
-function hasGames(bracket) {
+// Later rounds have empty team lists until the preceding games are played.
+function hasTeams(bracket) {
   const games = /** @type {any} */ (bracket)?.championships?.[0]?.games
-  return Array.isArray(games) && games.length > 0
+  return Array.isArray(games) && games.some((game) => Array.isArray(game?.teams) && game.teams.length > 0)
 }
 
 /**
@@ -80,9 +80,9 @@ export async function relayBracketFeed(year, fetchFrom = fetch) {
         continue
       }
       const bracket = source.bracketIn(await response.json())
-      if (hasGames(bracket)) return { status: 200, body: bracket }
+      if (hasTeams(bracket)) return { status: 200, body: bracket }
       reached = true
-      failures.push(`${source.name}: no games`)
+      failures.push(`${source.name}: no teams`)
     } catch (error) {
       failures.push(`${source.name}: ${error instanceof Error ? error.message : String(error)}`)
     }

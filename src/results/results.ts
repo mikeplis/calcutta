@@ -73,6 +73,9 @@ function gamesIn(feed: unknown): FeedGame[] {
       throw new UnreadableFeed('The feed response holds a game with no number or no list of teams.')
     }
   }
+  if (!games.some((game: FeedGame) => game.teams.length > 0)) {
+    throw new UnreadableFeed('The feed has a schedule but no teams.')
+  }
   return games as FeedGame[]
 }
 
