@@ -34,6 +34,28 @@ describe('two devices sending the same thing for the auction they are both looki
     ])
   })
 
+  it('reverses a sale only once, then charges only the new owner on resale', async () => {
+    const { auctionId, adminKey, onAdminDevice, onDadsDevice, onMikesDevice, mike } = await auctionWithDadAndMike()
+    await onDadsDevice.bid(5)
+    await onMikesDevice.pass()
+    const other = connectDevice(startDevice()).openAuction(auctionId, adminKey)
+    await Promise.all([openOn(onAdminDevice, turnsTaken(2)), openOn(other, turnsTaken(2))])
+
+    const attempts = await Promise.all([onAdminDevice, other].map(device => device.submit({ type: 'undone' })))
+    expect(attempts).toContainEqual({ ok: true })
+    expect(attempts).toContainEqual(movedOn)
+    const reopened = await auctionOn(onMikesDevice, turnsTaken(1))
+    expect(reopened.auction.sold).toEqual([])
+    expect(reopened.auction.players.map(player => player.balance)).toEqual([100, 100])
+
+    expect(await onMikesDevice.bid(6)).toEqual({ ok: true })
+    expect(await onDadsDevice.pass()).toEqual({ ok: true })
+    const returned = connectDevice(startDevice()).openAuction(auctionId)
+    const { auction } = await auctionOn(returned)
+    expect(auction.sold).toEqual([{ lotId: LOTS_2026[0], playerId: mike.id, price: 6 }])
+    expect(auction.players.map(player => [player.balance, player.lots.length])).toEqual([[100, 0], [94, 1]])
+  })
+
   it('takes one bid when a player and the admin acting as them both send it, and does not open the next lot with the other', async () => {
     const { onAdminDevice, onDadsDevice, onMikesDevice, dad } = await auctionWithDadAndMike()
     // Dad buys the first lot for $40 and Mike the second for $90, so Dad has $60 and Mike $10.

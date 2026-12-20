@@ -7,7 +7,7 @@
 import { initializeApp } from 'firebase/app'
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore'
 import { connectDevice } from './connection'
-import { blankMemory, type DeviceMemory } from './deviceMemory'
+import { browserMemory } from './deviceMemory'
 import { EMULATOR_PROJECT_ID, emulatorAt, firebaseConfig } from './firebaseProject'
 
 // Set VITE_FIRESTORE_EMULATOR_HOST (for example `127.0.0.1:8080`) to run the
@@ -23,18 +23,7 @@ function firestoreForThisDevice() {
   return firestore
 }
 
-function memoryOfThisDevice(): DeviceMemory {
-  // Some browsers refuse storage in private windows. The device then
-  // remembers only until the page is reloaded, and is asked who it is again.
-  try {
-    window.localStorage.setItem('calcutta.check', '1')
-    return window.localStorage
-  } catch {
-    return blankMemory()
-  }
-}
-
 /** The database this device talks to. Stored results share it with the connection. */
 export const firestore = firestoreForThisDevice()
 
-export const connection = connectDevice({ firestore, memory: memoryOfThisDevice() })
+export const connection = connectDevice({ firestore, memory: browserMemory(() => window.localStorage) })

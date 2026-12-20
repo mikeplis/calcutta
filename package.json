@@ -17,7 +17,8 @@
     "bracket": "node scripts/fetch-bracket.ts",
     "fill-auction": "node scripts/fill-auction.ts",
     "deploy": "npm run build && npm --prefix functions ci && firebase deploy --only firestore:rules,functions,hosting",
-    "test:browser": "node scripts/browser-test.ts"
+    "test:browser": "node scripts/browser-test.ts",
+    "rehearse": "node scripts/browser-test.ts --config playwright.rehearsal.config.ts"
   },
   "dependencies": {
     "firebase": "^12.10.0",
